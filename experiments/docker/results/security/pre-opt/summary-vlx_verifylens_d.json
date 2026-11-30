@@ -1,0 +1,78 @@
+{
+ "image": "/images/vlx_verifylens_d.tar",
+ "os": {
+  "Family": "debian",
+  "Name": "12.15"
+ },
+ "total": 621,
+ "severity": {
+  "LOW": 190,
+  "HIGH": 146,
+  "MEDIUM": 251,
+  "UNKNOWN": 30,
+  "CRITICAL": 4
+ },
+ "fixable": {
+  "HIGH": 6,
+  "MEDIUM": 10,
+  "LOW": 1
+ },
+ "by_type": {
+  "debian": {
+   "LOW": 189,
+   "HIGH": 146,
+   "MEDIUM": 246,
+   "UNKNOWN": 30,
+   "CRITICAL": 4
+  },
+  "python-pkg": {
+   "MEDIUM": 5,
+   "LOW": 1
+  }
+ },
+ "fixable_critical_high": [
+  {
+   "id": "CVE-2025-6020",
+   "pkg": "libpam-modules",
+   "installed": "1.5.2-6+deb12u2",
+   "fixed": "1.5.2-6+deb12u3",
+   "sev": "HIGH"
+  },
+  {
+   "id": "CVE-2025-6020",
+   "pkg": "libpam-modules-bin",
+   "installed": "1.5.2-6+deb12u2",
+   "fixed": "1.5.2-6+deb12u3",
+   "sev": "HIGH"
+  },
+  {
+   "id": "CVE-2025-6020",
+   "pkg": "libpam-runtime",
+   "installed": "1.5.2-6+deb12u2",
+   "fixed": "1.5.2-6+deb12u3",
+   "sev": "HIGH"
+  },
+  {
+   "id": "CVE-2025-6020",
+   "pkg": "libpam0g",
+   "installed": "1.5.2-6+deb12u2",
+   "fixed": "1.5.2-6+deb12u3",
+   "sev": "HIGH"
+  },
+  {
+   "id": "CVE-2026-124851",
+   "pkg": "libzstd1",
+   "installed": "1.5.4+dfsg2-5",
+   "fixed": "1.5.4+dfsg2-5+deb12u1",
+   "sev": "HIGH"
+  },
+  {
+   "id": "CVE-2026-85091",
+   "pkg": "zlib1g",
+   "installed": "1:1.2.13.dfsg-1",
+   "fixed": "1:1.2.13.dfsg-1+deb12u1",
+   "sev": "HIGH"
+  }
+ ],
+ "secrets": []
+}

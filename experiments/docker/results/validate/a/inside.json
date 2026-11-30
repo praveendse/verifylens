@@ -34,22 +34,22 @@
     "opts": "rw,nosuid,nodev,noexec,relatime,size=262144k,inode64"
    },
    {
-    "mount": "/data",
-    "type": "ext4",
-    "opts": "rw,relatime"
-   },
-   {
     "mount": "/backups",
     "type": "ext4",
     "opts": "rw,relatime"
    },
    {
-    "mount": "/run/secrets/jwt_secret_key",
+    "mount": "/data",
+    "type": "ext4",
+    "opts": "rw,relatime"
+   },
+   {
+    "mount": "/run/secrets/gemini_api_key",
     "type": "ext4",
     "opts": "ro,relatime"
    },
    {
-    "mount": "/run/secrets/gemini_api_key",
+    "mount": "/run/secrets/jwt_secret_key",
     "type": "ext4",
     "opts": "ro,relatime"
    }
@@ -81,7 +81,7 @@
    "/etc/passwd": "denied (Permission denied)",
    "/opt/venv/lib/python3.12/site-packages/playwright/__init__.py": "denied (Permission denied)"
   },
-  "seconds": 0.01
+  "seconds": 0.04
  },
  "secrets": {
   "ok": true,
@@ -104,14 +104,14 @@
   "value": {
    "db": "/data/search_history.db",
    "journal_mode": "wal",
-   "probe_rows": 1,
+   "probe_rows": 3,
    "files": [
     "search_history.db",
     "search_history.db-shm",
     "search_history.db-wal"
    ]
   },
-  "seconds": 1.18
+  "seconds": 0.73
  },
  "chromium_offline": {
   "ok": true,
@@ -120,12 +120,12 @@
    "text": "verifylens",
    "version": "159.0.8154.6"
   },
-  "seconds": 0.96
+  "seconds": 0.67
  },
  "chromium_sandbox": {
   "ok": false,
   "error": "TargetClosedError: BrowserType.launch: Target page, context or browser has been closed\nBrowser logs:\nChromium sandboxing failed!\n================================\nTo avoid the sandboxing issue, do either of the following:\n  - (preferred): Configure your environment to support sandboxing\n  - (alternative): Launch Chromium without sandbox using 'chromiumSandbox: false' option\n========================",
-  "seconds": 0.79
+  "seconds": 0.63
  },
  "wikipedia_live": {
   "ok": true,
@@ -134,7 +134,7 @@
    "fields": 24,
    "image_bytes": 35899
   },
-  "seconds": 3.98
+  "seconds": 3.58
  },
  "pipeline_fake_gemini": {
   "ok": true,
@@ -143,17 +143,17 @@
    "report_bytes": 2533,
    "labels": "agrees"
   },
-  "seconds": 4.46
+  "seconds": 3.86
  },
  "backup": {
   "ok": true,
   "value": {
    "rc": 0,
-   "count": 1,
-   "latest": "search_history-20261130T151909885090Z.db",
+   "count": 3,
+   "latest": "search_history-20261130T195110283823Z.db",
    "tables": 5
   },
-  "seconds": 0.02
+  "seconds": 0.06
  },
  "zombies": {
   "ok": true,
@@ -170,6 +170,6 @@
    "out": "ERROR: pip cache commands can not function since cache is disabled.",
    "root_cache_exists": false
   },
-  "seconds": 0.84
+  "seconds": 0.76
  }
 }

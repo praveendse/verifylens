@@ -1,0 +1,69 @@
+--- docker-compose.yml	2026-11-25 11:47:48.567961578 +0530
++++ experiments/docker/proposed/docker-compose.yml	2026-12-01 01:35:43.663976237 +0530
+@@ -4,8 +4,13 @@
+ #   docker compose exec app python -m scripts.bootstrap_admin --username admin   # first run only
+ services:
+   app:
+-    build: .
++    build:
++      context: .
++      args:
++        VCS_REF: "${VCS_REF:-unknown}"   # commit, set by deploy/remote-deploy.sh
+     image: verifylens:latest
++    # Fixed name on purpose: Compose then refuses to start a second copy
++    # (SQLite single writer, in-memory rate limits). The deploy script uses it.
+     container_name: verifylens
+     restart: unless-stopped
+     ports:
+@@ -16,6 +21,7 @@
+       # Optional overrides (defaults in backend/app/config/settings.py):
+       # GEMINI_MODEL: gemini-3.5-flash-lite
+       # SEARCHES_PER_USER_PER_MINUTE: "5"
++      # Must be the gateway of the network below (where Caddy's requests arrive from).
+       FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-127.0.0.1}"
+     # Read by the app from /run/secrets/<name> (backend/security/secrets.py).
+     # The files live on the server, outside the repo and the image.
+@@ -25,11 +31,43 @@
+     volumes:
+       - verifylens-data:/data
+       - ${BACKUP_DIR:-./backups}:/backups
++    # Read-only image: only /data, /backups and this /tmp are writable
++    # (pipeline scratch files and the Chromium profile live in /tmp).
++    read_only: true
++    tmpfs:
++      - /tmp:size=256m,mode=1777
+     # Chromium needs more shared memory than Docker's 64 MB default.
+     shm_size: "1gb"
+     mem_limit: 2g
++    # Measured: Chromium and the API stop getting faster above ~1.5-2 CPUs, so 2
++    # costs nothing and keeps CPU free for Caddy/sshd if the VM has more cores.
++    cpus: 2
++    # One Chromium uses ~140 processes/threads, three at once ~290; memory runs
++    # out before this limit does.
++    pids_limit: 512
++    cap_drop:
++      - ALL
+     security_opt:
+       - no-new-privileges:true
++    # PID 1 that reaps exited Chromium processes (without it each search left 2 zombies).
++    init: true
++    # uvicorn finishes in-flight requests on stop; give a running search time to end.
++    stop_grace_period: 30s
++    logging:
++      driver: local
++      options:
++        max-size: "10m"
++        max-file: "5"
++
++networks:
++  default:
++    ipam:
++      config:
++        # Fixed so FORWARDED_ALLOW_IPS (the gateway) can't silently go stale if the
++        # network is ever recreated. MUST match the VM's current network: check with
++        #   docker network inspect verifylens_default -f '{{json .IPAM.Config}}'
++        - subnet: 172.18.0.0/16
++          gateway: 172.18.0.1
+ 
+ secrets:
+   jwt_secret_key:

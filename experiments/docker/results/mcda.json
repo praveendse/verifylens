@@ -1,0 +1,196 @@
+{
+ "criterion_scores": {
+  "a": {
+   "security": 88.0,
+   "reliability": 100.0,
+   "maintainability": 87.84,
+   "runtime": 90.28,
+   "build": 71.32,
+   "image": 100.0
+  },
+  "b": {
+   "security": 38.0,
+   "reliability": 90.0,
+   "maintainability": 90.0,
+   "runtime": 89.32,
+   "build": 94.44,
+   "image": 79.37
+  },
+  "c": {
+   "security": 88.0,
+   "reliability": 100.0,
+   "maintainability": 91.56,
+   "runtime": 90.43,
+   "build": 100.0,
+   "image": 100.0
+  },
+  "d": {
+   "security": 88.0,
+   "reliability": 100.0,
+   "maintainability": 88.48,
+   "runtime": 89.96,
+   "build": 100.0,
+   "image": 100.0
+  },
+  "e": {
+   "security": 78.75,
+   "reliability": 87.45,
+   "maintainability": 55.89,
+   "runtime": 96.86,
+   "build": 100.0,
+   "image": 82.21
+  }
+ },
+ "weighted_totals": {
+  "baseline": {
+   "a": 90.14,
+   "b": 71.64,
+   "c": 93.58,
+   "d": 93.07,
+   "e": 81.61
+  },
+  "security_focused": {
+   "a": 90.86,
+   "b": 63.66,
+   "c": 92.68,
+   "d": 92.35,
+   "e": 80.78
+  },
+  "performance_focused": {
+   "a": 89.05,
+   "b": 76.96,
+   "c": 93.76,
+   "d": 93.34,
+   "e": 86.09
+  },
+  "maintainability_focused": {
+   "a": 90.82,
+   "b": 76.66,
+   "c": 93.57,
+   "d": 92.47,
+   "e": 75.06
+  },
+  "resource_constrained": {
+   "a": 91.8,
+   "b": 75.49,
+   "c": 93.82,
+   "d": 93.26,
+   "e": 82.26
+  },
+  "equal": {
+   "a": 89.57,
+   "b": 80.19,
+   "c": 95.0,
+   "d": 94.41,
+   "e": 83.53
+  }
+ },
+ "gates": {
+  "a": {
+   "G1_functional": true,
+   "G2_starts": true,
+   "G3_healthy": true,
+   "G4_non_root": true,
+   "G5_no_secrets": true,
+   "G6_persistence": true,
+   "G7_chromium": true,
+   "G8_no_unaccepted_critical": true,
+   "G9_deploy_rollback": true
+  },
+  "b": {
+   "G1_functional": true,
+   "G2_starts": true,
+   "G3_healthy": true,
+   "G4_non_root": true,
+   "G5_no_secrets": true,
+   "G6_persistence": true,
+   "G7_chromium": true,
+   "G8_no_unaccepted_critical": true,
+   "G9_deploy_rollback": true
+  },
+  "c": {
+   "G1_functional": true,
+   "G2_starts": true,
+   "G3_healthy": true,
+   "G4_non_root": true,
+   "G5_no_secrets": true,
+   "G6_persistence": true,
+   "G7_chromium": true,
+   "G8_no_unaccepted_critical": true,
+   "G9_deploy_rollback": true
+  },
+  "d": {
+   "G1_functional": true,
+   "G2_starts": true,
+   "G3_healthy": true,
+   "G4_non_root": true,
+   "G5_no_secrets": true,
+   "G6_persistence": true,
+   "G7_chromium": true,
+   "G8_no_unaccepted_critical": true,
+   "G9_deploy_rollback": true
+  },
+  "e": {
+   "G1_functional": true,
+   "G2_starts": true,
+   "G3_healthy": true,
+   "G4_non_root": true,
+   "G5_no_secrets": true,
+   "G6_persistence": true,
+   "G7_chromium": true,
+   "G8_no_unaccepted_critical": true,
+   "G9_deploy_rollback": true
+  }
+ },
+ "eligible": [
+  "a",
+  "b",
+  "c",
+  "d",
+  "e"
+ ],
+ "ranking": {
+  "baseline": [
+   "c",
+   "d",
+   "a",
+   "e",
+   "b"
+  ],
+  "security_focused": [
+   "c",
+   "d",
+   "a",
+   "e",
+   "b"
+  ],
+  "performance_focused": [
+   "c",
+   "d",
+   "a",
+   "e",
+   "b"
+  ],
+  "maintainability_focused": [
+   "c",
+   "d",
+   "a",
+   "b",
+   "e"
+  ],
+  "resource_constrained": [
+   "c",
+   "d",
+   "a",
+   "e",
+   "b"
+  ],
+  "equal": [
+   "c",
+   "d",
+   "a",
+   "e",
+   "b"
+  ]
+ }
+}

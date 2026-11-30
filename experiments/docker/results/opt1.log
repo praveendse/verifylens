@@ -1,0 +1,9 @@
+{"candidate":"c","mode":"opt1","rep":1,"rc":0,"seconds":188.274}
+{"label":"opt1","candidate":"c","functional_1":{"passed":29,"failed":0},"functional_2":{"passed":28,"failed":0},"healthy_s":5.61}
+{"candidate":"d","mode":"opt1","rep":1,"rc":0,"seconds":182.490}
+{"label":"opt1","candidate":"d","functional_1":{"passed":29,"failed":0},"functional_2":{"passed":28,"failed":0},"healthy_s":5.56}
+{"candidate":"a","mode":"opt1","rep":1,"rc":0,"seconds":40.202}
+{"label":"opt1","candidate":"a","functional_1":{"passed":29,"failed":0},"functional_2":{"passed":28,"failed":0},"healthy_s":5.57}
+{"candidate":"e","mode":"opt1","rep":1,"rc":0,"seconds":8.000}
+{"label":"opt1","candidate":"e","functional_1":{"passed":29,"failed":0},"functional_2":{"passed":28,"failed":0},"healthy_s":5.56}
+OPT-DONE

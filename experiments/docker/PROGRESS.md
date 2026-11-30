@@ -7,25 +7,26 @@ Everything here is local. No SSH, no push, no production data or secrets.
 
 ## Current phase
 
-P01 Environment (blocked on Docker access, see Blockers)
+**All phases done (2026-12-01).** Final report: `evaluation.md`. Proposed production changes:
+`proposed/` (not applied; needs approval). Selected: C, hardened two-stage.
 
 ## Phase plan
 
 | Phase | Scope | Status |
 |---|---|---|
 | P00 | Codebase inspection | done |
-| P01 | Environment inspection | partial (Docker blocked) |
-| P02 | Candidate definitions + methodology + pre-registered scoring | in progress |
-| P03 | Baseline B: build, scan, test, benchmark (unchanged Dockerfile) | pending |
-| P04 | Audit findings (12): investigate each against B | pending |
-| P05 | Candidates A, C, D, E: implement, build, validate | pending |
-| P06 | Hardening experiments (read-only fs, caps, pids, init, sandbox, logging) | pending |
-| P07 | Security scans for all candidates (Hadolint, Trivy image/config/fs, SBOM) | pending |
-| P08 | Build + runtime benchmarks (sequential, 5 reps where practical) | pending |
-| P09 | Optimisation round | pending |
-| P10 | MCDA + sensitivity | pending |
-| P11 | Deployment/rollback/persistence validation (local) + proposed prod diff | pending |
-| P12 | Final report (`evaluation.md`) | pending |
+| P01 | Environment inspection | done (Docker access via temporary ACL from 2026-11-30) |
+| P02 | Candidate definitions + methodology + pre-registered scoring | done |
+| P03 | Baseline B: build, scan, test, benchmark (unchanged Dockerfile) | done |
+| P04 | Audit findings (12): investigate each | done (evaluation.md N) |
+| P05 | Candidates A, C, D, E: implement, build, validate | done |
+| P06 | Hardening experiments (read-only fs, caps, pids, init, sandbox, logging) | done |
+| P07 | Security scans for all candidates | done |
+| P08 | Build + runtime benchmarks | done (dependency-change builds n=1) |
+| P09 | Optimisation round | done (6 changes, 1 rejected) |
+| P10 | MCDA + sensitivity | done |
+| P11 | Deployment/rollback/persistence validation (local) + proposed prod diff | done |
+| P12 | Final report (`evaluation.md`) | done |
 
 ## Completed (with evidence)
 
@@ -175,6 +176,46 @@ digests, so B (tags) and C/D/E (digests) build from identical bases.
   Cold/dependency differences are inside network spread: tie under the pre-registered rule.
   warm rep 6 excluded from "no change" (it re-exported the original image after dep builds, 32-67 s).
 
+### Runtime benchmarks (P08, results/bench/summary.{json,csv})
+
+Budget 2 CPU / 2 GiB (E split), fresh container, 200 seeded records, mix: health, index, JS asset,
+/auth/me, /history?limit=50, /history/stats. c8 x5, c1 x3, c32 x3, 20 s each after 5 s warm-up.
+Host during runs: ~4.7-4.9 GB available, swap full (4.0 GB).
+
+| | idle anon MB | c8 rps med [min-max] | c8 p50 / p95 ms | c32 p95 | errors | Chromium run peak MB / pids |
+|---|---|---|---|---|---|---|
+| A | 81.4 | 243.3 [239.5-244.1] | 20.6 / 116.3 | 449.8 | 0 | 770 / 143 |
+| B | 81.3 | 240.6 [240.1-243.6] | 20.4 / 118.6 | 452.4 | 0 | 783 / 150 |
+| C | 81.4 | 242.4 [241.0-244.2] | 20.7 / 115.5 | 445.9 | 0 | 770 / 136 |
+| D | 81.4 | 241.8 [239.6-244.7] | 20.3 / 116.9 | 451.6 | 0 | 782 / 139 |
+| E | 91.9 | 295.3 [288.9-299.4] | 12.3 / 103.4 | 411.8 | 0 | 699 / 159 |
+
+A-D identical within spread (same runtime). E faster only because nginx serves 2 of 6 request
+types (static); real traffic is mostly API + cached assets. Idle memory.current differences were page
+cache (C: file 33.7 vs B 20.8 MB, anon equal, shmem 0) -> scoring uses anon (scoring-rules change 1).
+
+### Resource limits (results/profile)
+
+- CPU sweep on C (controlled offline Chromium render of a saved article, 5 runs; API c8 10 s):
+  0.5 CPU 1.69 s / 100 rps; 1 CPU 0.88 s / 186 rps; 1.5 CPU 0.63 s / 226 rps; 2 CPU 0.58 s / 229 rps;
+  unlimited 0.61 s / 228 rps. Saturates at ~1.5-2: `cpus: 2` costs nothing measurable. On a 2-vCPU VM
+  it is a no-op; on a larger VM it protects Caddy/sshd/dockerd. VM vCPU count unverified.
+- 3 parallel Chromium renders at 2 CPU: peak 290 pids, 722 MB anon, 941 MB memory.current;
+  -> `pids_limit: 512` ~5 browsers; the existing 2 GiB memory limit binds first (~6-8 browsers).
+
+### Chromium sandbox (non-root, cap_drop ALL, RO rootfs)
+
+Fails with Docker default seccomp ("sandboxing failed"), with Playwright's seccomp profile (zygote:
+namespace creation fails) and even with AppArmor unconfined. Host `kernel.apparmor_restrict_unprivileged_userns=1`
+(Ubuntu default) blocks unprivileged user namespaces. Enabling it needs a host AppArmor change plus a
+wider seccomp profile for the whole container: accepted risk (Chromium only loads en.wikipedia.org).
+
+### Optimisation 1: headless shell only
+
+Headless launches run `chromium_headless_shell-1255/.../chrome-headless-shell` (verified via
+/proc/*/exe); full Chrome (414 MB) is unused. `--only-shell` (Playwright 1.65) applied to A, C, D,
+E-backend. Pre-optimisation state committed locally: b5c3a6d.
+
 ### Reverse-proxy trust (results/proxy-trust.txt)
 
 - Image default FORWARDED_ALLOW_IPS=127.0.0.1: XFF ignored, every client = bridge gateway.
@@ -195,3 +236,71 @@ digests, so B (tags) and C/D/E (digests) build from identical bases.
 ## Commands
 
 (key commands per phase; full scripts in `scripts/`)
+
+
+## Late results (2026-12-01)
+
+- Opt 1 `--only-shell`: 2.09 -> 1.46 GB, 586 -> 389 MB on A/C/D/E-backend; all validations pass
+  (results/validate-opt1). Opt 2 no `# syntax` line: builds work with the built-in frontend
+  (A heredoc step rebuilt uncached OK). Vulns unchanged after optimisation (same DB).
+- Scale: `docker compose up --scale app=2` with container_name -> exit 1, nothing started.
+- In-flight stop: grace 1 s -> client drop, record PENDING forever; grace 30 s -> request finished
+  (422), record ERROR, stop 1.7 s.
+- Start-up x5: A-D ready 2.31-2.36 s, healthy 5.49 s; E ready 5.98 s, whole stack healthy 11.05 s.
+- Deploy sim (results/deploy-sim.jsonl): Compose recreates on every rebuild (new image ID) even when
+  the script decides "unchanged" -> ~2.2 s of failed probes; re-tagging the running image fixes it
+  (0 failed probes, 3.6 s). Code change 10.8 s, ~2.2 s outage. Broken release rolled back to the
+  last good image (5.8 s outage). Label-scoped prune removed only the 7 experiment images.
+- Subnet pin on an existing compose network: Compose 2.40.3 recreated it in one `up -d`, healthy.
+- MCDA: C 93.6, D 93.1, A 90.1, E 81.6, B 71.6; C first in all 6 weight sets; extra scenarios keep C.
+- Proposed files validated locally (31/31, all in-container checks, label = commit).
+- Harness note: the in-container backup check opens the backup read-only, which leaves -wal/-shm
+  files next to it; `scripts.backup_db` alone writes only the .db (0600). Not an app issue.
+- Local commit b5c3a6d holds the pre-optimisation snapshot (not pushed).
+
+## Requirements traceability
+
+| Requirement | Implementation | Evidence | Status |
+|---|---|---|---|
+| 12 audit/lint findings | evaluation.md N | results/security, validate, profile, reliability | done, each classified |
+| 5 candidates evaluated | Dockerfiles A-E | results/build, validate, bench, security | done |
+| Non-root build ops | npm as node; wheels-only pip; D builder user | Dockerfiles, hadolint | done (C selected) |
+| Build/runtime user separation | D only (builder 10002) | D chown finding | evaluated, not adopted (tie) |
+| Runtime immutability | read_only + /tmp tmpfs | write probes, root-exec | done |
+| Capability drop / no-new-privs | cap_drop ALL | CapBnd 0 | done |
+| Process limits | pids_limit 512 | concurrency3.stats.json | done |
+| Chromium sandbox | tested 3 variants | sandbox results | accepted risk |
+| Reverse-proxy trust | subnet pin | proxy-trust.txt, pinned network test | proposed |
+| Secret file permissions | DEPLOY.md chown/chmod already correct | docs D4; local 0444 only | partly verified |
+| Vulnerability scanning | Trivy image/fs/config, Hadolint | results/security | done; CI proposal |
+| SBOM | CycloneDX via Trivy | sbom-vlx_verifylens_c.cdx.json | done |
+| Graceful shutdown | init, stop_grace_period 30s | graceful.txt | done (app PENDING gap remains) |
+| Immutable release id | revision label | proposed run inspect | done |
+| Safe image cleanup | label-scoped prune | deploy-sim prune test | done |
+| Deploy + rollback verification | deploy-sim.sh | deploy-sim.jsonl | done locally |
+| Functional regression | host tests + container checks | 299 + 31 host; 31/28 per candidate | done |
+| Benchmarks with raw data | build + bench summaries CSV/JSON | results/build, results/bench | done |
+| MCDA + sensitivity | scripts/mcda.py | results/mcda.json, mcda-sensitivity-extra.txt | done |
+| Production unchanged | nothing outside experiments/ edited | `git status` | done |
+
+## Definition of done
+
+1 audit findings: done. 2 five candidates: done. 3 security improvements tested: done.
+4 functional regression: done. 5 real containers: done. 6 benchmarks + raw data: done.
+7 scans: done. 8 MCDA + sensitivity: done. 9 selected passes all gates: done (C).
+10 deploy/rollback/persistence locally: done. 11 limitations documented: evaluation.md L, J.
+12 report + proposed changes: evaluation.md, proposed/.
+
+## Remaining risks
+
+6 fixable HIGH in Debian base until a digest bump; 4 unfixable CRITICAL (low relevance); Chromium
+sandbox off; searches > 30 s killed by a deploy stay PENDING; VM facts unverified (Compose version,
+daemon.json, vCPUs, subnet, Caddy X-Forwarded-For); Dependabot digest PRs unverified.
+
+## Cleanup
+
+Experiment containers are stopped. Images (vlx/*), 14 vlx volumes and the scanner images remain for
+inspection; `scripts/cleanup.sh --volumes` removes exactly those. Disk: 44 GB used at start, 101 GB
+after (342 GB free). Most of the growth is BuildKit cache (2.46 GB before, 54.9 GB after, ~100 builds).
+Build cache has no per-project filter: `docker builder prune` would also drop the 2.46 GB that existed
+before the experiment, so it is left to the user.

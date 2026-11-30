@@ -1,0 +1,3 @@
+WARNING: The "app" service is using the custom container name "vlx-b-app". Docker requires each container to have a unique name. Remove the custom name to scale the service
+compose exit=1
+vlx-b-app Exited (0) 24 minutes ago

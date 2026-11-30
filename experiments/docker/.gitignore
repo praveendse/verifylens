@@ -4,3 +4,4 @@ results/**/*.db
 results/**/*.tar
 results/**/sbom-*.json
 results/security/trivy-image-*.json
+!results/security/sbom-vlx_verifylens_c.cdx.json

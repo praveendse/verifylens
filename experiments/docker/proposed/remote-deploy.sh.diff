@@ -1,0 +1,44 @@
+--- ../../../deploy/remote-deploy.sh	2026-11-30 09:13:09.468587570 +0530
++++ remote-deploy.sh	2026-12-01 01:35:54.543470678 +0530
+@@ -54,14 +54,15 @@
+   docker tag "$RUNNING_IMAGE" "$PREVIOUS_IMAGE"
+ fi
+ 
+-# What is inside an image (layers + config). Image IDs can't be compared:
+-# BuildKit attaches build metadata (incl. the git commit), so every build
+-# gets a new ID even when its contents are byte-identical.
++# What is inside an image (layers + runtime config). Image IDs can't be compared:
++# every build gets a new ID even when its contents are byte-identical. Labels are
++# left out: the revision label changes with every commit.
+ fingerprint() {
+-  docker image inspect -f '{{json .RootFS.Layers}} {{json .Config}}' "$1" | sha256sum | cut -c1-12
++  docker image inspect -f '{{json .RootFS.Layers}} {{json .Config.Env}} {{json .Config.Cmd}} {{json .Config.Entrypoint}} {{json .Config.User}} {{json .Config.WorkingDir}} {{json .Config.Healthcheck}} {{json .Config.ExposedPorts}}' "$1" | sha256sum | cut -c1-12
+ }
+ 
+-docker compose build
++# The commit goes into the image's org.opencontainers.image.revision label.
++VCS_REF="$SHA" docker compose build
+ OLD_FP=$( [[ -n $RUNNING_IMAGE ]] && fingerprint "$RUNNING_IMAGE" || echo none)
+ NEW_FP=$(fingerprint "$IMAGE")
+ CONTAINER_REPLACED=1
+@@ -69,8 +70,11 @@
+   echo "Image contents changed (${OLD_FP} -> ${NEW_FP}): recreating container."
+   docker compose up -d --force-recreate
+ else
+-  # No restart. Still runs, so docker-compose.yml changes are applied.
++  # No restart: point the tag back at the running image, otherwise Compose sees
++  # a new image ID and recreates the container anyway (measured: ~2 s outage).
++  # Still runs `up -d`, so docker-compose.yml changes are applied.
+   echo "Image contents unchanged (${NEW_FP}): no restart needed."
++  docker tag "$RUNNING_IMAGE" "$IMAGE"
+   docker compose up -d
+ fi
+ 
+@@ -90,5 +94,6 @@
+ done
+ 
+ # Each build leaves the old image behind untagged; keep the disk from filling.
+-docker image prune -f >/dev/null
++# Only this app's images (label set in the Dockerfile), never anything else on the host.
++docker image prune -f --filter "label=org.opencontainers.image.title=verifylens" >/dev/null
+ echo "Deployed ${SHA}. Container is healthy."

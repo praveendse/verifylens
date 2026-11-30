@@ -1,0 +1,5 @@
+/app/backend/app denied
+/opt/venv denied
+/usr/local/lib/python3.12/site-packages denied
+/ms-playwright denied
+/etc denied

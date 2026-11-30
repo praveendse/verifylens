@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Candidate C: hardened two-stage. Same architecture as the production Dockerfile
 # (Node build stage + Python runtime stage, one container). Differences:
 #   - base images pinned by digest (same digests the baseline resolved to)
@@ -41,7 +40,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends libatomic1 \
  && python -m venv "$VIRTUAL_ENV" \
  && pip install --no-cache-dir --only-binary=:all: -r requirements-prod.txt \
- && playwright install --with-deps chromium \
+ && playwright install --with-deps --only-shell chromium \
  && rm -rf /var/lib/apt/lists/* /root/.cache
 
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin verifylens \

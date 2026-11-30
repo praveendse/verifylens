@@ -2,7 +2,7 @@
  "base": "http://127.0.0.1:18005",
  "passed": 28,
  "failed": 0,
- "history_records": 1,
+ "history_records": 202,
  "checks": [
   {
    "check": "health 200",
@@ -127,7 +127,7 @@
   {
    "check": "history stats 200",
    "pass": true,
-   "detail": "{\"match\":0,\"no_match\":0,\"error\":1,\"other\":0,\"total\":1,\"completed\":0}"
+   "detail": "{\"match\":133,\"no_match\":67,\"error\":2,\"other\":0,\"total\":202,\"completed\":200}"
   },
   {
    "check": "history list 200",
@@ -135,9 +135,9 @@
    "detail": "200"
   },
   {
-   "check": "history persisted (1 records)",
+   "check": "history persisted (202 records)",
    "pass": true,
-   "detail": "1"
+   "detail": "202"
   },
   {
    "check": "logout 204",

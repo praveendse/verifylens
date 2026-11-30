@@ -5,7 +5,7 @@ import csv, glob, json, statistics as st
 rows = {}
 for f in sorted(glob.glob("results/build/*-*-*.json")):
     d = json.load(open(f))
-    if d["rc"] != 0 or (d["mode"] == "warm" and d["rep"] == 6) or d["mode"] == "warm-fixchown":
+    if d["rc"] != 0 or (d["mode"] == "warm" and d["rep"] == 6) or not isinstance(d["rep"], int) or d["mode"] in ("warm-fixchown", "opt1", "opt2"):
         continue
     net = sum(s["seconds"] or 0 for s in d["steps"] if s["network"] and not s["cached"])
     rows.setdefault((d["candidate"], d["mode"]), []).append((d["seconds"], net))

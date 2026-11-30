@@ -104,14 +104,14 @@
   "value": {
    "db": "/data/search_history.db",
    "journal_mode": "wal",
-   "probe_rows": 1,
+   "probe_rows": 3,
    "files": [
     "search_history.db",
     "search_history.db-shm",
     "search_history.db-wal"
    ]
   },
-  "seconds": 0.9
+  "seconds": 0.73
  },
  "chromium_offline": {
   "ok": true,
@@ -120,12 +120,12 @@
    "text": "verifylens",
    "version": "159.0.8154.6"
   },
-  "seconds": 0.73
+  "seconds": 0.69
  },
  "chromium_sandbox": {
   "ok": false,
   "error": "TargetClosedError: BrowserType.launch: Target page, context or browser has been closed\nBrowser logs:\nChromium sandboxing failed!\n================================\nTo avoid the sandboxing issue, do either of the following:\n  - (preferred): Configure your environment to support sandboxing\n  - (alternative): Launch Chromium without sandbox using 'chromiumSandbox: false' option\n========================",
-  "seconds": 0.72
+  "seconds": 0.59
  },
  "wikipedia_live": {
   "ok": true,
@@ -134,7 +134,7 @@
    "fields": 24,
    "image_bytes": 35899
   },
-  "seconds": 4.51
+  "seconds": 3.68
  },
  "pipeline_fake_gemini": {
   "ok": true,
@@ -143,14 +143,14 @@
    "report_bytes": 2533,
    "labels": "agrees"
   },
-  "seconds": 4.96
+  "seconds": 4.08
  },
  "backup": {
   "ok": true,
   "value": {
    "rc": 0,
-   "count": 1,
-   "latest": "search_history-20261130T150948504073Z.db",
+   "count": 3,
+   "latest": "search_history-20261130T194605422594Z.db",
    "tables": 5
   },
   "seconds": 0.06
@@ -170,6 +170,6 @@
    "out": "ERROR: pip cache commands can not function since cache is disabled.",
    "root_cache_exists": false
   },
-  "seconds": 0.81
+  "seconds": 0.64
  }
 }

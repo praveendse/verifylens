@@ -1,0 +1,2 @@
+grace=1s stop_took=1.265431948s http=000 exit=0 record_status=PENDING
+grace=30s stop_took=1.704793627s http=422 exit=0 record_status=ERROR

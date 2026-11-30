@@ -1,8 +1,8 @@
 {
  "base": "http://127.0.0.1:18003",
- "passed": 31,
+ "passed": 29,
  "failed": 0,
- "history_records": 1,
+ "history_records": 202,
  "checks": [
   {
    "check": "health 200",
@@ -87,17 +87,7 @@
   {
    "check": "admin creates user (201, or 409 if exists)",
    "pass": true,
-   "detail": "201"
-  },
-  {
-   "check": "new user blocked until password change (403)",
-   "pass": true,
-   "detail": ""
-  },
-  {
-   "check": "user changes password",
-   "pass": true,
-   "detail": "200"
+   "detail": "409"
   },
   {
    "check": "user session",
@@ -142,12 +132,12 @@
   {
    "check": "failed search saved in history",
    "pass": true,
-   "detail": "1"
+   "detail": "20"
   },
   {
    "check": "history stats 200",
    "pass": true,
-   "detail": "{\"match\":0,\"no_match\":0,\"error\":1,\"other\":0,\"total\":1,\"completed\":0}"
+   "detail": "{\"match\":133,\"no_match\":67,\"error\":2,\"other\":0,\"total\":202,\"completed\":200}"
   },
   {
    "check": "history list 200",

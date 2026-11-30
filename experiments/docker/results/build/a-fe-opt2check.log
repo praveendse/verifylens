@@ -1,0 +1,97 @@
+time="2026-12-01T01:22:48+05:30" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [app internal] load build definition from Dockerfile.single-stage
+#1 transferring dockerfile: 4.79kB done
+#1 DONE 0.0s
+
+#2 [app internal] load metadata for docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#2 DONE 0.0s
+
+#3 [app stage-0 1/9] FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#3 resolve docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 0.0s done
+#3 DONE 0.0s
+
+#4 [app internal] load build context
+#4 transferring context: 27B
+#4 transferring context: 8.99kB 0.6s done
+#4 DONE 0.6s
+
+#5 [app stage-0 4/9] RUN apt-get update  && apt-get install -y --no-install-recommends libatomic1  && python -m venv "/opt/venv"  && pip install --no-cache-dir --only-binary=:all: -r requirements-prod.txt  && playwright install --with-deps --only-shell chromium  && rm -rf /var/lib/apt/lists/* /root/.cache
+#5 CACHED
+
+#6 [app stage-0 2/9] WORKDIR /app/backend
+#6 CACHED
+
+#7 [app stage-0 3/9] COPY backend/requirements-prod.txt .
+#7 CACHED
+
+#8 [app stage-0 5/9] RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin verifylens  && mkdir -p /data /backups  && chown verifylens:verifylens /data /backups
+#8 CACHED
+
+#9 [app stage-0 6/9] RUN --mount=type=bind,source=frontend,target=/src/frontend <<'SH' (set -eu...)
+#9 19.13 npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+#9 25.53 
+#9 25.53 added 557 packages in 12s
+#9 25.54 npm notice
+#9 25.54 npm notice New major version of npm available! 10.9.9 -> 12.2.3
+#9 25.54 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#9 25.54 npm notice To update run: npm install -g npm@12.2.3
+#9 25.54 npm notice
+#9 25.73 
+#9 25.73 > verifylens-frontend@2.0.0 build
+#9 25.73 > tsc --noEmit && vite build
+#9 25.73 
+#9 30.90 vite v8.3.8 building client environment for production...
+#9 30.98 transforming...
+#9 31.32 ✓ 2587 modules transformed.
+#9 31.45 rendering chunks...
+#9 31.57 computing gzip size...
+#9 31.58 dist/index.html                                              0.83 kB │ gzip:   0.45 kB
+#9 31.58 dist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB
+#9 31.58 dist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB
+#9 31.58 dist/assets/logo-mark-CTqX4CdD.webp                         13.57 kB
+#9 31.58 dist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB
+#9 31.58 dist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB
+#9 31.58 dist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB
+#9 31.58 dist/assets/login-bg-DfvfxPuB.jpeg                          67.05 kB
+#9 31.58 dist/assets/app-bg-tmQAd799.png                            232.15 kB
+#9 31.58 dist/assets/UsersPage-Cqz6ubQW.css                           1.87 kB │ gzip:   0.80 kB
+#9 31.58 dist/assets/OverviewPage-B5Msf34Q.css                        8.02 kB │ gzip:   2.23 kB
+#9 31.58 dist/assets/index-Dc585G40.css                              62.20 kB │ gzip:  12.96 kB
+#9 31.58 dist/assets/queries-BHEjXHOx.js                              1.19 kB │ gzip:   0.53 kB
+#9 31.58 dist/assets/jsx-runtime-Wy9s6hX0.js                          8.91 kB │ gzip:   3.39 kB
+#9 31.58 dist/assets/OverviewPage-Bc7cHOhY.js                        15.70 kB │ gzip:   5.16 kB
+#9 31.58 dist/assets/UsersPage-DRThRZsc.js                           19.50 kB │ gzip:   6.18 kB
+#9 31.58 dist/assets/MarkdownReport-DvUz0EsY.js                     164.27 kB │ gzip:  49.19 kB
+#9 31.58 dist/assets/index-DiBi-weu.js                              419.90 kB │ gzip: 129.90 kB
+#9 31.58 
+#9 31.59 ✓ built in 680ms
+#9 32.71 userdel: builder mail spool (/var/mail/builder) not found
+#9 DONE 33.3s
+
+#10 [app stage-0 7/9] COPY backend/app/ app/
+#10 DONE 0.2s
+
+#11 [app stage-0 8/9] COPY backend/security/ security/
+#11 DONE 0.1s
+
+#12 [app stage-0 9/9] COPY backend/scripts/ scripts/
+#12 DONE 0.0s
+
+#13 [app] exporting to image
+#13 exporting layers
+#13 exporting layers 0.5s done
+#13 exporting manifest sha256:39ed48b33d47d34b430ee311c999a84f8e2d6a9df6ce17f469cb92791168dc30 0.0s done
+#13 exporting config sha256:1201fb05a42f650bfc52491d7df8a36d32b526a199f5134bc3bdd456b7d89838 0.1s done
+#13 exporting attestation manifest sha256:3747f72c6acb8ce4cdcd6781feb36e9d578ecd37ef295d942d13f89162552854
+#13 exporting attestation manifest sha256:3747f72c6acb8ce4cdcd6781feb36e9d578ecd37ef295d942d13f89162552854 0.2s done
+#13 exporting manifest list sha256:da684d0e98fe947fb512831ff163244aa1a43c5a61f067253605c2f9b0f8d969 0.1s done
+#13 naming to docker.io/vlx/verifylens:a done
+#13 unpacking to docker.io/vlx/verifylens:a
+#13 unpacking to docker.io/vlx/verifylens:a 0.5s done
+#13 DONE 1.5s
+
+#14 [app] resolving provenance for metadata file
+#14 DONE 0.0s
+ app  Built

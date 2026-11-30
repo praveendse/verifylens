@@ -1,0 +1,56 @@
+time="2026-12-01T01:22:37+05:30" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [app internal] load build definition from Dockerfile.single-stage
+#1 transferring dockerfile: 4.79kB done
+#1 DONE 0.0s
+
+#2 [app internal] load metadata for docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#2 DONE 0.0s
+
+#3 [app stage-0 1/9] FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#3 resolve docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 0.0s done
+#3 DONE 0.0s
+
+#4 [app internal] load build context
+#4 transferring context: 27B
+#4 transferring context: 198.34kB 0.5s done
+#4 DONE 0.5s
+
+#5 [app stage-0 4/9] RUN apt-get update  && apt-get install -y --no-install-recommends libatomic1  && python -m venv "/opt/venv"  && pip install --no-cache-dir --only-binary=:all: -r requirements-prod.txt  && playwright install --with-deps --only-shell chromium  && rm -rf /var/lib/apt/lists/* /root/.cache
+#5 CACHED
+
+#6 [app stage-0 5/9] RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin verifylens  && mkdir -p /data /backups  && chown verifylens:verifylens /data /backups
+#6 CACHED
+
+#7 [app stage-0 6/9] RUN --mount=type=bind,source=frontend,target=/src/frontend <<'SH' (set -eu...)
+#7 CACHED
+
+#8 [app stage-0 8/9] COPY backend/security/ security/
+#8 CACHED
+
+#9 [app stage-0 3/9] COPY backend/requirements-prod.txt .
+#9 CACHED
+
+#10 [app stage-0 7/9] COPY backend/app/ app/
+#10 CACHED
+
+#11 [app stage-0 2/9] WORKDIR /app/backend
+#11 CACHED
+
+#12 [app stage-0 9/9] COPY backend/scripts/ scripts/
+#12 CACHED
+
+#13 [app] exporting to image
+#13 exporting layers done
+#13 exporting manifest sha256:2a4b409dda6457acbf0c2698ad23d22336be66a39c50812a730fb1942c2e172d done
+#13 exporting config sha256:064d15c06bcec33acb598bc8af0412ce057a7483f89f4ccda92936b02f8f93a4 done
+#13 exporting attestation manifest sha256:7ada68cf974ce30cc6c523cdb3d21222027560c3a300951a1650388623b9b0a4 0.0s done
+#13 exporting manifest list sha256:bbedf93c5b198802de7013f2f641d6c926344f9dfc795edf0884c9c4fd205a1e done
+#13 naming to docker.io/vlx/verifylens:a done
+#13 unpacking to docker.io/vlx/verifylens:a 0.0s done
+#13 DONE 0.1s
+
+#14 [app] resolving provenance for metadata file
+#14 DONE 0.0s
+ app  Built

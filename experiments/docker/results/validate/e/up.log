@@ -1,13 +1,7 @@
- Network vlx-e_app  Creating
- Network vlx-e_app  Created
- Volume vlx-e_data  Creating
- Volume vlx-e_data  Created
- Volume vlx-e_backups  Creating
- Volume vlx-e_backups  Created
- Container vlx-e-backend  Creating
- Container vlx-e-backend  Created
- Container vlx-e-frontend  Creating
- Container vlx-e-frontend  Created
+ Container vlx-e-backend  Recreate
+ Container vlx-e-backend  Recreated
+ Container vlx-e-frontend  Recreate
+ Container vlx-e-frontend  Recreated
  Container vlx-e-backend  Starting
  Container vlx-e-backend  Started
  Container vlx-e-backend  Waiting

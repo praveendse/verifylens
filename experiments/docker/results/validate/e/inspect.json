@@ -16,7 +16,7 @@
     "com.docker.compose.config-hash": "d457832cbf5587df6dc4f158f607f1dd4b994426fa18db4ed3b4910ccd6a1340",
     "com.docker.compose.container-number": "1",
     "com.docker.compose.depends_on": "",
-    "com.docker.compose.image": "sha256:77f402fbe844dbae695b60d7927ca950c44efaa04e6655046ffa43c492d12ce9",
+    "com.docker.compose.image": "sha256:0480daef664e38c12cedc70334a10345bcbb3d410649309538536f343327e684",
     "com.docker.compose.oneoff": "False",
     "com.docker.compose.project": "vlx-e",
     "com.docker.compose.project.config_files": "/home/praveen/task/task03/experiments/docker/separate-services/docker-compose.yml",
@@ -26,7 +26,7 @@
     "com.docker.compose.version": "2.40.3",
     "org.opencontainers.image.base.name": "docker.io/library/python:3.12-slim-bookworm",
     "org.opencontainers.image.description": "VerifyLens API and headless Chromium (no UI)",
-    "org.opencontainers.image.revision": "baef92ce33444f97011858db19687701924eee37",
+    "org.opencontainers.image.revision": "b5c3a6d953fa46f23c4273147c43577235f886a3",
     "org.opencontainers.image.source": "https://github.com/praveendse/verifylens",
     "org.opencontainers.image.title": "verifylens-backend"
   },
@@ -57,18 +57,6 @@
   "PortBindings": {},
   "Mounts": [
     {
-      "Type": "bind",
-      "Source": "(host path)",
-      "Destination": "/run/secrets/gemini_api_key",
-      "RW": false
-    },
-    {
-      "Type": "bind",
-      "Source": "(host path)",
-      "Destination": "/run/secrets/jwt_secret_key",
-      "RW": false
-    },
-    {
       "Type": "volume",
       "Source": "vlx-e_data",
       "Destination": "/data",
@@ -79,6 +67,18 @@
       "Source": "vlx-e_backups",
       "Destination": "/backups",
       "RW": true
+    },
+    {
+      "Type": "bind",
+      "Source": "(host path)",
+      "Destination": "/run/secrets/jwt_secret_key",
+      "RW": false
+    },
+    {
+      "Type": "bind",
+      "Source": "(host path)",
+      "Destination": "/run/secrets/gemini_api_key",
+      "RW": false
     }
   ]
 }

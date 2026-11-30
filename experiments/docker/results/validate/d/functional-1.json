@@ -2,7 +2,7 @@
  "base": "http://127.0.0.1:18004",
  "passed": 29,
  "failed": 0,
- "history_records": 2,
+ "history_records": 203,
  "checks": [
   {
    "check": "health 200",
@@ -132,12 +132,12 @@
   {
    "check": "failed search saved in history",
    "pass": true,
-   "detail": "2"
+   "detail": "20"
   },
   {
    "check": "history stats 200",
    "pass": true,
-   "detail": "{\"match\":0,\"no_match\":0,\"error\":2,\"other\":0,\"total\":2,\"completed\":0}"
+   "detail": "{\"match\":133,\"no_match\":67,\"error\":3,\"other\":0,\"total\":203,\"completed\":200}"
   },
   {
    "check": "history list 200",

@@ -1,0 +1,99 @@
+time="2026-12-01T01:23:33+05:30" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [app internal] load build definition from Dockerfile.three-stage
+#1 transferring dockerfile: 5.04kB done
+#1 DONE 0.1s
+
+#2 [app internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#2 ...
+
+#3 [app internal] load metadata for docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#3 DONE 0.2s
+
+#2 [app internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#2 DONE 0.2s
+
+#4 [app internal] load build context
+#4 DONE 0.0s
+
+#5 [app python-deps 1/4] FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#5 resolve docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 0.1s done
+#5 DONE 0.2s
+
+#6 [app frontend 1/7] FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#6 resolve docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#6 resolve docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb 0.1s done
+#6 DONE 0.2s
+
+#4 [app internal] load build context
+#4 transferring context: 27B
+#4 transferring context: 8.88kB 0.5s done
+#4 DONE 0.6s
+
+#7 [app frontend 5/7] RUN npm ci --no-audit --no-fund
+#7 CACHED
+
+#8 [app frontend 4/7] COPY --chown=node:node frontend/package.json frontend/package-lock.json ./
+#8 CACHED
+
+#9 [app stage-2 5/9] WORKDIR /app/backend
+#9 CACHED
+
+#10 [app stage-2 7/9] COPY backend/security/ security/
+#10 CACHED
+
+#11 [app frontend 7/7] RUN npm run build
+#11 CACHED
+
+#12 [app stage-2 2/9] COPY --from=python-deps --chown=0:0 /opt/venv /opt/venv
+#12 CACHED
+
+#13 [app stage-2 6/9] COPY backend/app/ app/
+#13 CACHED
+
+#14 [app stage-2 4/9] RUN apt-get update  && apt-get install -y --no-install-recommends libatomic1  && playwright install-deps chromium  && rm -rf /var/lib/apt/lists/*  && useradd --create-home --uid 10001 --shell /usr/sbin/nologin verifylens  && mkdir -p /data /backups  && chown verifylens:verifylens /data /backups
+#14 CACHED
+
+#15 [app python-deps 2/4] RUN apt-get update  && apt-get install -y --no-install-recommends libatomic1  && rm -rf /var/lib/apt/lists/*  && useradd --create-home --uid 10002 --shell /usr/sbin/nologin builder  && mkdir -p "/opt/venv" "/ms-playwright"  && chown builder:builder "/opt/venv" "/ms-playwright"
+#15 CACHED
+
+#16 [app stage-2 8/9] COPY backend/scripts/ scripts/
+#16 CACHED
+
+#17 [app python-deps 4/4] RUN python -m venv "/opt/venv"  && pip install --no-cache-dir --only-binary=:all: -r /tmp/requirements-prod.txt  && playwright install --only-shell chromium
+#17 CACHED
+
+#18 [app stage-2 3/9] COPY --from=python-deps --chown=0:0 /ms-playwright /ms-playwright
+#18 CACHED
+
+#19 [app python-deps 3/4] COPY backend/requirements-prod.txt /tmp/requirements-prod.txt
+#19 CACHED
+
+#20 [app frontend 2/7] WORKDIR /build
+#20 CACHED
+
+#21 [app frontend 3/7] RUN chown node:node /build
+#21 CACHED
+
+#22 [app frontend 6/7] COPY --chown=node:node frontend/ ./
+#22 CACHED
+
+#23 [app stage-2 9/9] COPY --from=frontend /build/dist /app/frontend/dist
+#23 CACHED
+
+#24 [app] exporting to image
+#24 exporting layers done
+#24 exporting manifest sha256:e45a49f6645f761b13f1f66857c5e10a800ef7162f649d3122bd86655ae46232 0.1s done
+#24 exporting config sha256:5dbd5d1f433bb1cd74214ca17fc68f4e5143aa36496820338453d1984f901a2b
+#24 exporting config sha256:5dbd5d1f433bb1cd74214ca17fc68f4e5143aa36496820338453d1984f901a2b 0.1s done
+#24 exporting attestation manifest sha256:dc56f62d198a76b7321e68da543f64dad446f766dc1145f35e6fdfeb3274bfe5
+#24 exporting attestation manifest sha256:dc56f62d198a76b7321e68da543f64dad446f766dc1145f35e6fdfeb3274bfe5 0.2s done
+#24 exporting manifest list sha256:5583b7cbe5e875c97a2cff64df50bddd6e50e7ef1419d4456a36c800d441b77c 0.0s done
+#24 naming to docker.io/vlx/verifylens:d done
+#24 unpacking to docker.io/vlx/verifylens:d 0.0s done
+#24 DONE 0.6s
+
+#25 [app] resolving provenance for metadata file
+#25 DONE 0.0s
+ app  Built

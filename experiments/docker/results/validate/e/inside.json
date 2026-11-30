@@ -44,12 +44,12 @@
     "opts": "rw,relatime"
    },
    {
-    "mount": "/run/secrets/jwt_secret_key",
+    "mount": "/run/secrets/gemini_api_key",
     "type": "ext4",
     "opts": "ro,relatime"
    },
    {
-    "mount": "/run/secrets/gemini_api_key",
+    "mount": "/run/secrets/jwt_secret_key",
     "type": "ext4",
     "opts": "ro,relatime"
    }
@@ -80,7 +80,7 @@
    "/etc/passwd": "denied (Permission denied)",
    "/opt/venv/lib/python3.12/site-packages/playwright/__init__.py": "denied (Permission denied)"
   },
-  "seconds": 0.03
+  "seconds": 0.0
  },
  "secrets": {
   "ok": true,
@@ -103,14 +103,14 @@
   "value": {
    "db": "/data/search_history.db",
    "journal_mode": "wal",
-   "probe_rows": 1,
+   "probe_rows": 3,
    "files": [
     "search_history.db",
     "search_history.db-shm",
     "search_history.db-wal"
    ]
   },
-  "seconds": 0.88
+  "seconds": 0.71
  },
  "chromium_offline": {
   "ok": true,
@@ -119,12 +119,12 @@
    "text": "verifylens",
    "version": "159.0.8154.6"
   },
-  "seconds": 0.83
+  "seconds": 0.77
  },
  "chromium_sandbox": {
   "ok": false,
   "error": "TargetClosedError: BrowserType.launch: Target page, context or browser has been closed\nBrowser logs:\nChromium sandboxing failed!\n================================\nTo avoid the sandboxing issue, do either of the following:\n  - (preferred): Configure your environment to support sandboxing\n  - (alternative): Launch Chromium without sandbox using 'chromiumSandbox: false' option\n========================",
-  "seconds": 0.89
+  "seconds": 0.55
  },
  "wikipedia_live": {
   "ok": true,
@@ -133,7 +133,7 @@
    "fields": 24,
    "image_bytes": 35899
   },
-  "seconds": 6.35
+  "seconds": 6.27
  },
  "pipeline_fake_gemini": {
   "ok": true,
@@ -142,17 +142,17 @@
    "report_bytes": 2533,
    "labels": "agrees"
   },
-  "seconds": 5.82
+  "seconds": 4.29
  },
  "backup": {
   "ok": true,
   "value": {
    "rc": 0,
-   "count": 1,
-   "latest": "search_history-20261130T154901690912Z.db",
+   "count": 3,
+   "latest": "search_history-20261130T195206091620Z.db",
    "tables": 5
   },
-  "seconds": 0.04
+  "seconds": 0.02
  },
  "zombies": {
   "ok": true,
@@ -169,6 +169,6 @@
    "out": "ERROR: pip cache commands can not function since cache is disabled.",
    "root_cache_exists": false
   },
-  "seconds": 0.75
+  "seconds": 0.62
  }
 }

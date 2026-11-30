@@ -16,7 +16,7 @@
     "com.docker.compose.config-hash": "293de40ecdf0fb5d3bd8910a83a2934597c3c920b0879481c3e1de832df5c79c",
     "com.docker.compose.container-number": "1",
     "com.docker.compose.depends_on": "",
-    "com.docker.compose.image": "sha256:524dc9d5c7d3916126dc2dbd547dd6eae9f5b1158d602531fe2324160b96f475",
+    "com.docker.compose.image": "sha256:ab88338247ca65b6398dc7c535531479f05c5815d0ff1069c7436c5a7527aaf4",
     "com.docker.compose.oneoff": "False",
     "com.docker.compose.project": "vlx-c",
     "com.docker.compose.project.config_files": "/home/praveen/task/task03/experiments/docker/compose.app.yml,/home/praveen/task/task03/experiments/docker/compose.hardening.yml",
@@ -26,7 +26,7 @@
     "com.docker.compose.version": "2.40.3",
     "org.opencontainers.image.base.name": "docker.io/library/python:3.12-slim-bookworm",
     "org.opencontainers.image.description": "VerifyLens: FastAPI API, React UI and headless Chromium",
-    "org.opencontainers.image.revision": "baef92ce33444f97011858db19687701924eee37",
+    "org.opencontainers.image.revision": "b5c3a6d953fa46f23c4273147c43577235f886a3",
     "org.opencontainers.image.source": "https://github.com/praveendse/verifylens",
     "org.opencontainers.image.title": "verifylens"
   },

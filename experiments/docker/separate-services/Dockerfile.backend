@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Candidate E (backend): API + Chromium only; the UI is served by the frontend container.
 # Same runtime as candidate C (digest pins, root-owned wheels-only venv, OCI labels).
 # With no frontend/dist folder, the app serves the API only (app/frontend.py).
@@ -27,7 +26,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends libatomic1 \
  && python -m venv "$VIRTUAL_ENV" \
  && pip install --no-cache-dir --only-binary=:all: -r requirements-prod.txt \
- && playwright install --with-deps chromium \
+ && playwright install --with-deps --only-shell chromium \
  && rm -rf /var/lib/apt/lists/* /root/.cache
 
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin verifylens \

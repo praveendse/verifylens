@@ -1,0 +1,16 @@
+Scenario 1: credit D +5 security points (Playwright driver + Chromium download run as non-root, unscored by S6)
+  baseline: C 93.58  D' 94.82  diff 1.24 -> tie (<3): prefer simpler C
+  security_focused: C 92.68  D' 94.85  diff 2.17 -> tie (<3): prefer simpler C
+  performance_focused: C 93.76  D' 94.59  diff 0.83 -> tie (<3): prefer simpler C
+  maintainability_focused: C 93.57  D' 93.72  diff 0.15 -> tie (<3): prefer simpler C
+  resource_constrained: C 93.82  D' 94.51  diff 0.69 -> tie (<3): prefer simpler C
+  equal: C 95.0  D' 95.24  diff 0.24 -> tie (<3): prefer simpler C
+Scenario 2: drop M3 (overlaps R4: both penalise E's deploy change); E maintainability +10, others unchanged
+  baseline: E' 83.11 vs C 93.58
+  security_focused: E' 81.78 vs C 92.68
+  performance_focused: E' 87.09 vs C 93.76
+  maintainability_focused: E' 78.56 vs C 93.57
+  resource_constrained: E' 83.76 vs C 93.82
+  equal: E' 85.19 vs C 95.0
+Scenario 3: B with hardening only (B's Dockerfile + compose.hardening, same as C minus digest pins/non-root build/labels):
+  not built; C is that configuration plus build-time fixes, so C - B isolates hardening, not architecture.

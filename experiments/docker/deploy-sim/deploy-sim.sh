@@ -20,8 +20,8 @@ t0=$(date +%s.%N); rolled_back=0; recreated=0; CONTAINER_REPLACED=0; OLD_FP=none
 report() {
 sleep 2; kill $probe; wait $probe 2>/dev/null || true
 fails=$(grep -c fail "$probe_log" || true); oks=$(grep -c ok "$probe_log" || true); rm -f "$probe_log"
-printf '{"label":"%s","fingerprint":"%s","old_fp":"%s","new_fp":"%s","recreated":%s,"rolled_back":%s,"seconds_total":%s,"failed_probes":%s,"ok_probes":%s,"running_image":"%s"}\n' \
-  "$LABEL" "$FPMODE" "$OLD_FP" "$NEW_FP" "$recreated" "$rolled_back" "$(echo "$(date +%s.%N) - $t0" | bc)" "$fails" "$oks" "$(docker inspect -f '{{.Image}}' $CONTAINER | cut -c1-19)"
+printf '{"label":"%s","fingerprint":"%s","old_fp":"%s","new_fp":"%s","recreated":%s,"rolled_back":%s,"seconds_total":%s,"failed_probes":%s,"ok_probes":%s,"running_image":"%s","started_at":"%s"}\n' \
+  "$LABEL" "$FPMODE" "$OLD_FP" "$NEW_FP" "$recreated" "$rolled_back" "$(echo "$(date +%s.%N) - $t0" | bc)" "$fails" "$oks" "$(docker inspect -f '{{.Image}}' $CONTAINER | cut -c1-19)" "$(docker inspect -f '{{.State.StartedAt}}' $CONTAINER)"
 }
 rollback() {
   trap - ERR; rolled_back=1
@@ -38,7 +38,12 @@ if [[ -n $BROKEN ]]; then docker build -q -t "$IMAGE" -f Dockerfile.broken . >/d
 OLD_FP=$( [[ -n $RUNNING_IMAGE ]] && fingerprint "$RUNNING_IMAGE" || echo none); NEW_FP=$(fingerprint "$IMAGE")
 CONTAINER_REPLACED=1
 t_up=$(date +%s.%N)
-if [[ $OLD_FP != "$NEW_FP" ]]; then recreated=1; dc up -d --force-recreate >/dev/null 2>&1; else dc up -d >/dev/null 2>&1; fi
+if [[ $OLD_FP != "$NEW_FP" ]]; then recreated=1; dc up -d --force-recreate >/dev/null 2>&1
+elif [[ $FPMODE == proposed ]]; then
+  # Same contents: point the tag back at the running image so Compose sees no change
+  # (a rebuild always gets a new image ID, which alone makes `up -d` recreate).
+  docker tag "$RUNNING_IMAGE" "$IMAGE"; dc up -d >/dev/null 2>&1
+else dc up -d >/dev/null 2>&1; fi
 deadline=$((SECONDS + HEALTH_TIMEOUT_SECONDS))
 while true; do
   status=$(docker inspect -f '{{.State.Health.Status}}' "$CONTAINER" 2>/dev/null || echo missing)

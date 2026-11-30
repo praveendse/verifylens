@@ -1,15 +1,15 @@
 {
   "candidate": "c",
-  "ready_s": 2.562919387,
-  "healthy_s": 5.78,
-  "ready_after_replace_s": 2.077003852,
-  "stop_s": 0.564264483,
+  "ready_s": 2.259616692,
+  "healthy_s": 5.61,
+  "ready_after_replace_s": 1.879620854,
+  "stop_s": 0.531028607,
   "exit_code": 143,
-  "records": 1,
-  "backups_before": 1,
-  "backups_after": 1,
+  "records": 202,
+  "backups_before": 3,
+  "backups_after": 3,
   "functional_1": {
-    "passed": 31,
+    "passed": 29,
     "failed": 0
   },
   "functional_2": {

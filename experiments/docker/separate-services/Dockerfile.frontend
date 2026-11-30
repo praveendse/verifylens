@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Candidate E (frontend): built React files served by unprivileged nginx (uid 101),
 # which also proxies /api/ to the backend container so the browser sees one origin
 # (refresh cookie path /api/v1/auth, SameSite=Strict, CSRF header all unchanged).

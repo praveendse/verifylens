@@ -3,8 +3,8 @@
   "Trivy": {
     "Version": "0.76.2"
   },
-  "ReportID": "01a22cf6-f20a-75ea-9a94-c26d698a9533",
-  "CreatedAt": "2026-11-30T14:58:31.050390235Z",
+  "ReportID": "01a22e0d-be5f-7c1e-90ac-01b04a6a5c64",
+  "CreatedAt": "2026-11-30T20:03:02.367797074Z",
   "ArtifactName": "/src/frontend/package-lock.json",
   "ArtifactType": "filesystem",
   "Results": [
