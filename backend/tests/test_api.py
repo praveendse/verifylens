@@ -9,7 +9,7 @@ from app.config import Settings
 from app.services.pipeline_service import PipelineService
 
 
-def test_legacy_report_route_is_removed():
+def test_legacy_report_route_is_removed(monkeypatch):
     """GET /report ran the pipeline anonymously; it must stay gone.
 
     The pipeline dependency is overridden with one that fails loudly, so this
@@ -23,6 +23,8 @@ def test_legacy_report_route_is_removed():
         def generate_with_details(self, topic, work_dir, mode="standard"):
             raise AssertionError("Pipeline must not run via /report")
 
+    # App startup validates secrets; don't depend on a developer's local .env.
+    monkeypatch.setenv("JWT_SECRET_KEY", "test-key-only-do-not-use-in-production-very-long-secret-123")
     app.dependency_overrides[get_pipeline_service] = lambda: ExplodingPipeline()
 
     try:
