@@ -1186,12 +1186,12 @@ h3 {
 .page-top-heading {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center; /* title is one line now: centre the action button on it */
   gap: 22px;
-  margin-bottom: 42px;
+  margin: 16px 0 34px;
 }
 .page-top-heading h1 {
-  margin: 16px 0 14px;
+  margin: 0;
   font-size: clamp(36px, 3.4vw, 53px);
   line-height: 1.12;
   letter-spacing: -0.04em;
@@ -1199,13 +1199,6 @@ h3 {
 }
 .page-top-heading h1 span {
   color: inherit;
-}
-.page-top-heading p {
-  max-width: 660px;
-  margin: 0;
-  font-size: 14.5px;
-  line-height: 1.7;
-  color: var(--muted);
 }
 
 /* 12. Verify page --------------------------------------------------------- */

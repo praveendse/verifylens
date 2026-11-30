@@ -87,7 +87,6 @@ export function HistoryPage() {
       <PageHeading
         title="Search"
         accent="history."
-        description="Review previous verification attempts, statuses and saved reports."
         actions={
           <button
             type="button"

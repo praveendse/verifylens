@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { UserCreate } from '@/api/types';
-import { adminUser, normalUser } from '@/test/fixtures';
+import { adminUser, normalUser, overview } from '@/test/fixtures';
 import { renderApp } from '@/test/renderApp';
 import { API, server, signInAs } from '@/test/server';
 
@@ -11,9 +11,19 @@ describe('admin', () => {
   it('shows overview numbers and what needs attention', async () => {
     renderApp('/admin');
     await screen.findByRole('heading', { name: /admin overview/i });
-    expect(await screen.findByText('Team members')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Team' })).toBeInTheDocument();
     const attention = screen.getByRole('region', { name: 'Needs attention' });
     expect(within(attention).getByText('Taylor Editor')).toBeInTheDocument();
+  });
+
+  it('compares with a zero previous period without a percentage', async () => {
+    server.use(
+      http.get(`${API}/admin/overview`, () =>
+        HttpResponse.json({ ...overview, previous_period: { ...overview.previous_period, total: 0 } }),
+      ),
+    );
+    renderApp('/admin');
+    expect(await screen.findByText('vs 0 in the previous 7 days')).toBeInTheDocument();
   });
 
   it('creates an account and refreshes the team list', async () => {

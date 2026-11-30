@@ -191,11 +191,7 @@ export function VerifyPage() {
 
   return (
     <div className="page-container">
-      <PageHeading
-        title="Verify with"
-        accent="confidence."
-        description="Search any Wikipedia topic. We extract article details, analyze its image with Gemini, and generate a downloadable verification report."
-      />
+      <PageHeading title="Verify with" accent="confidence." />
       <div className="search-surface">
         <form onSubmit={submit} role="search">
           <div className="search-input-container">

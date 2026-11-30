@@ -1,15 +1,4 @@
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  RefreshCw,
-  Search,
-  UserCheck,
-  Users2,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { AdminOverview } from '@/api/types';
@@ -29,12 +18,8 @@ const shortDay = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' });
 
 function Delta({ now, before, days }: { now: number; before: number; days: number }) {
-  if (!before)
-    return (
-      <span className="ov-delta">
-        {now ? `None in the previous ${days} days` : `None in the previous ${days} days either`}
-      </span>
-    );
+  // No percentage change from zero: state the earlier count instead.
+  if (!before) return <span className="ov-delta">vs 0 in the previous {days} days</span>;
   const change = Math.round(((now - before) / before) * 100);
   if (change === 0) return <span className="ov-delta">Same as the previous {days} days</span>;
   const up = change > 0;
@@ -60,8 +45,9 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 interface TileProps {
-  icon: LucideIcon;
-  label: string;
+  title: string;
+  /** Second line under the title: the period the numbers cover. */
+  period: string;
   value: string;
   ring?: ReactNode;
   visual?: ReactNode;
@@ -69,13 +55,13 @@ interface TileProps {
   children?: ReactNode;
 }
 
-function Tile({ icon: Icon, label, value, ring, visual, details, children }: TileProps) {
+function Tile({ title, period, value, ring, visual, details, children }: TileProps) {
   return (
     <div className={`ov-tile${ring ? ' has-ring' : ''}`}>
-      <span className="ov-tile-label">
-        <Icon size={15} aria-hidden="true" />
-        {label}
-      </span>
+      <header className="ov-tile-head">
+        <h3>{title}</h3>
+        <p>{period}</p>
+      </header>
       <div className="ov-tile-body">
         {ring}
         <div className="ov-tile-main">
@@ -84,7 +70,7 @@ function Tile({ icon: Icon, label, value, ring, visual, details, children }: Til
         </div>
       </div>
       {visual}
-      {details}
+      {details && <div className="ov-tile-foot">{details}</div>}
     </div>
   );
 }
@@ -97,7 +83,6 @@ export function OverviewPage() {
     <PageHeading
       title="Admin"
       accent="overview."
-      description="How the platform is being used, and what needs your attention."
       actions={
         <button
           type="button"
@@ -200,8 +185,8 @@ export function OverviewBody({ data }: { data: AdminOverview }) {
       <Section id="ov-glance-title" title="At a glance">
         <div className="ov-tiles">
           <Tile
-            icon={Users2}
-            label="Team members"
+            title="Team"
+            period="All accounts"
             value={users.total.toLocaleString()}
             ring={<MiniDonut label="Accounts" parts={accountParts} />}
             details={<DetailList rows={accountParts} />}
@@ -209,8 +194,8 @@ export function OverviewBody({ data }: { data: AdminOverview }) {
             {plural(users.total, 'account', 'accounts')}
           </Tile>
           <Tile
-            icon={Search}
-            label={`Searches · ${kpiDays} days`}
+            title="Searches"
+            period={`Last ${kpiDays} days`}
             value={last.total.toLocaleString()}
             visual={
               <Sparkline
@@ -235,8 +220,8 @@ export function OverviewBody({ data }: { data: AdminOverview }) {
             <Delta now={last.total} before={prev.total} days={kpiDays} />
           </Tile>
           <Tile
-            icon={CheckCircle2}
-            label={`Success rate · ${kpiDays} days`}
+            title="Success rate"
+            period={`Last ${kpiDays} days`}
             value={successRate == null ? '—' : `${successRate}%`}
             ring={<MiniDonut label="Searches" parts={successParts} />}
             details={<DetailList rows={successParts} />}
@@ -244,8 +229,8 @@ export function OverviewBody({ data }: { data: AdminOverview }) {
             of {last.total.toLocaleString()} {plural(last.total, 'search', 'searches')}
           </Tile>
           <Tile
-            icon={UserCheck}
-            label={`Active users · ${kpiDays} days`}
+            title="Active users"
+            period={`Last ${kpiDays} days`}
             value={last.active_users.toLocaleString()}
             ring={<MiniDonut label="Active accounts" parts={activityParts} />}
             details={<DetailList rows={activityParts.map(p => (p.track ? { ...p, color: null } : p))} />}

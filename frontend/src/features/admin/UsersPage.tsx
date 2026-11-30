@@ -255,7 +255,6 @@ export function UsersPage() {
       <PageHeading
         title="Manage"
         accent="access."
-        description="Create accounts, assign roles, and review users with access to the verification platform."
         actions={
           <span className="admin-heading-icon">
             <ShieldCheck size={21} aria-hidden="true" /> Administrator only

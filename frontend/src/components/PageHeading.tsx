@@ -4,22 +4,17 @@ import type { ReactNode } from 'react';
 export function PageHeading({
   title,
   accent,
-  description,
   actions,
 }: {
   title: string;
   accent: string;
-  description: string;
   actions?: ReactNode;
 }) {
   return (
     <div className="page-top-heading">
-      <div>
-        <h1>
-          {title} <span>{accent}</span>
-        </h1>
-        <p>{description}</p>
-      </div>
+      <h1>
+        {title} <span>{accent}</span>
+      </h1>
       {actions}
     </div>
   );

@@ -56,11 +56,13 @@ export function MiniDonut({ parts, label }: { parts: Part[]; label: string }) {
 }
 
 export function DetailList({ rows }: { rows: Part[] }) {
+  // No swatches at all (e.g. "Busiest day"): drop the swatch column so rows aren't indented.
+  const plain = rows.every(r => !r.color && !r.track);
   return (
-    <ul className="ov-details">
+    <ul className={`ov-details${plain ? ' is-plain' : ''}`}>
       {rows.map(r => (
         <li key={r.key} className={r.value ? '' : 'is-empty'}>
-          {r.color ? (
+          {plain ? null : r.color ? (
             <span className="activity-swatch" style={{ background: r.color }} />
           ) : (
             <span className={r.track ? 'activity-swatch is-blank' : ''} />
