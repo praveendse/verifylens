@@ -89,8 +89,15 @@ export function HistoryPage() {
         accent="history."
         description="Review previous verification attempts, statuses and saved reports."
         actions={
-          <button type="button" onClick={refresh} className="outline-button" disabled={refreshing}>
-            <RefreshCw size={16} className={refreshing ? 'spin' : ''} aria-hidden="true" /> Refresh
+          <button
+            type="button"
+            onClick={refresh}
+            className="outline-button mobile-icon-button"
+            title="Refresh"
+            disabled={refreshing}
+          >
+            <RefreshCw size={16} className={refreshing ? 'spin' : ''} aria-hidden="true" />
+            <span className="mobile-sr-only">Refresh</span>
           </button>
         }
       />

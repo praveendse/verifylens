@@ -101,11 +101,13 @@ export function OverviewPage() {
       actions={
         <button
           type="button"
-          className="outline-button"
+          className="outline-button mobile-icon-button"
+          title="Refresh"
           onClick={() => overview.refetch()}
           disabled={refreshing}
         >
-          <RefreshCw size={16} className={refreshing ? 'spin' : ''} aria-hidden="true" /> Refresh
+          <RefreshCw size={16} className={refreshing ? 'spin' : ''} aria-hidden="true" />
+          <span className="mobile-sr-only">Refresh</span>
         </button>
       }
     />

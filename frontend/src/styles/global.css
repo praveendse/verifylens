@@ -2235,6 +2235,21 @@ html:has(.record-dialog[open]) {
   .page-top-heading h1 {
     font-size: 39px;
   }
+  /* Text buttons that shrink to a round icon button on mobile. The label
+     stays in the page for screen readers. */
+  .mobile-icon-button {
+    flex-shrink: 0;
+    width: var(--btn-h);
+    padding: 0;
+  }
+  .mobile-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
   .result-grid {
     grid-template-columns: 1fr;
   }
@@ -2282,8 +2297,9 @@ html:has(.record-dialog[open]) {
   .page-top-heading {
     margin-bottom: 29px;
   }
+  /* Smaller on phones so most titles fit on one line. */
   .page-top-heading h1 {
-    font-size: 36px;
+    font-size: 30px;
   }
   /* Row 1: icon + input side by side. Row 2: full-width button. */
   .search-input-container {
