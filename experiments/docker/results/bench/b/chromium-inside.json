@@ -1,0 +1,170 @@
+{
+ "identity": {
+  "ok": true,
+  "value": {
+   "Uid": "10001\t10001\t10001\t10001",
+   "Gid": "10001\t10001\t10001\t10001",
+   "Groups": "10001",
+   "CapEff": "0000000000000000",
+   "CapPrm": "0000000000000000",
+   "CapBnd": "00000000a80425fb",
+   "CapAmb": "0000000000000000",
+   "NoNewPrivs": "1",
+   "Seccomp": "2",
+   "euid": 10001
+  },
+  "seconds": 0.0
+ },
+ "mounts": {
+  "ok": true,
+  "value": [
+   {
+    "mount": "/",
+    "type": "overlay",
+    "opts": "rw,relatime,nouserxattr"
+   },
+   {
+    "mount": "/dev/shm",
+    "type": "tmpfs",
+    "opts": "rw,nosuid,nodev,noexec,relatime,size=1048576k,inode64"
+   },
+   {
+    "mount": "/data",
+    "type": "ext4",
+    "opts": "rw,relatime"
+   },
+   {
+    "mount": "/backups",
+    "type": "ext4",
+    "opts": "rw,relatime"
+   },
+   {
+    "mount": "/run/secrets/jwt_secret_key",
+    "type": "ext4",
+    "opts": "ro,relatime"
+   },
+   {
+    "mount": "/run/secrets/gemini_api_key",
+    "type": "ext4",
+    "opts": "ro,relatime"
+   }
+  ],
+  "seconds": 0.0
+ },
+ "write_probes": {
+  "ok": true,
+  "value": {
+   "/": "denied (Permission denied)",
+   "/app": "denied (Permission denied)",
+   "/app/backend": "denied (Permission denied)",
+   "/app/backend/app": "denied (Permission denied)",
+   "/app/frontend/dist": "denied (Permission denied)",
+   "/opt/venv": "absent",
+   "/usr/local/lib/python3.12/site-packages": "denied (Permission denied)",
+   "/ms-playwright": "denied (Permission denied)",
+   "/etc": "denied (Permission denied)",
+   "/usr/local/bin": "denied (Permission denied)",
+   "/home/verifylens": "WRITABLE",
+   "/var/tmp": "WRITABLE",
+   "/tmp": "WRITABLE",
+   "/dev/shm": "WRITABLE",
+   "/data": "WRITABLE",
+   "/backups": "WRITABLE",
+   "/run/secrets": "denied (Permission denied)",
+   "/app/backend/app/main.py": "denied (Permission denied)",
+   "/app/frontend/dist/index.html": "denied (Permission denied)",
+   "/etc/passwd": "denied (Permission denied)",
+   "/usr/local/lib/python3.12/site-packages/playwright/__init__.py": "denied (Permission denied)"
+  },
+  "seconds": 0.0
+ },
+ "secrets": {
+  "ok": true,
+  "value": {
+   "gemini_api_key": {
+    "readable": true,
+    "mode": "0o444",
+    "uid": 1000
+   },
+   "jwt_secret_key": {
+    "readable": true,
+    "mode": "0o444",
+    "uid": 1000
+   }
+  },
+  "seconds": 0.0
+ },
+ "sqlite_rw": {
+  "ok": true,
+  "value": {
+   "db": "/data/search_history.db",
+   "journal_mode": "wal",
+   "probe_rows": 4,
+   "files": [
+    "search_history.db",
+    "search_history.db-shm",
+    "search_history.db-wal"
+   ]
+  },
+  "seconds": 0.9
+ },
+ "chromium_offline": {
+  "ok": true,
+  "value": {
+   "title": "ok:2",
+   "text": "verifylens",
+   "version": "159.0.8154.6"
+  },
+  "seconds": 1.64
+ },
+ "chromium_sandbox": {
+  "ok": false,
+  "error": "TargetClosedError: BrowserType.launch: Target page, context or browser has been closed\nBrowser logs:\nChromium sandboxing failed!\n================================\nTo avoid the sandboxing issue, do either of the following:\n  - (preferred): Configure your environment to support sandboxing\n  - (alternative): Launch Chromium without sandbox using 'chromiumSandbox: false' option\n========================",
+  "seconds": 0.7
+ },
+ "wikipedia_live": {
+  "ok": true,
+  "value": {
+   "title": "Eiffel Tower",
+   "fields": 24,
+   "image_bytes": 35899
+  },
+  "seconds": 3.78
+ },
+ "pipeline_fake_gemini": {
+  "ok": true,
+  "value": {
+   "title": "Eiffel Tower",
+   "report_bytes": 2533,
+   "labels": "agrees"
+  },
+  "seconds": 4.17
+ },
+ "backup": {
+  "ok": true,
+  "value": {
+   "rc": 0,
+   "count": 3,
+   "latest": "search_history-20261130T190000268965Z.db",
+   "tables": 5
+  },
+  "seconds": 0.02
+ },
+ "zombies": {
+  "ok": true,
+  "value": {
+   "zombies": 7,
+   "pid1": "/usr/local/bin/python3.12 /usr/local/bin/uvicorn app.main:app --host 0.0.0.0 --p"
+  },
+  "seconds": 0.0
+ },
+ "pip_cache": {
+  "ok": true,
+  "value": {
+   "rc": 1,
+   "out": "ERROR: pip cache commands can not function since cache is disabled.",
+   "root_cache_exists": false
+  },
+  "seconds": 0.98
+ }
+}

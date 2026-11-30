@@ -1,0 +1,49 @@
+{
+ "concurrency": 8,
+ "seconds": 20.0,
+ "requests": 4791,
+ "errors": 0,
+ "error_rate": 0.0,
+ "rps": 239.5,
+ "p50_ms": 21.31,
+ "p95_ms": 114.94,
+ "p99_ms": 141.99,
+ "per_endpoint": {
+  "health": {
+   "n": 801,
+   "errors": 0,
+   "p50_ms": 5.84,
+   "p95_ms": 10.95
+  },
+  "index": {
+   "n": 799,
+   "errors": 0,
+   "p50_ms": 12.18,
+   "p95_ms": 21.87
+  },
+  "asset": {
+   "n": 796,
+   "errors": 0,
+   "p50_ms": 23.73,
+   "p95_ms": 39.42
+  },
+  "me": {
+   "n": 795,
+   "errors": 0,
+   "p50_ms": 22.49,
+   "p95_ms": 40.41
+  },
+  "history": {
+   "n": 799,
+   "errors": 0,
+   "p50_ms": 103.29,
+   "p95_ms": 145.67
+  },
+  "stats": {
+   "n": 801,
+   "errors": 0,
+   "p50_ms": 28.43,
+   "p95_ms": 46.06
+  }
+ }
+}

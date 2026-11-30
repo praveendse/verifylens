@@ -1,0 +1,16 @@
+{"candidate":"a","mode":"cold","rep":3,"rc":0,"seconds":438.101}
+{"candidate":"b","mode":"cold","rep":3,"rc":0,"seconds":369.443}
+{"candidate":"c","mode":"cold","rep":3,"rc":0,"seconds":397.819}
+{"candidate":"d","mode":"cold","rep":3,"rc":0,"seconds":332.783}
+{"candidate":"e","mode":"cold","rep":3,"rc":0,"seconds":386.560}
+{"candidate":"a","mode":"dep","rep":1,"rc":0,"seconds":377.601}
+{"candidate":"b","mode":"dep","rep":1,"rc":0,"seconds":320.685}
+{"candidate":"c","mode":"dep","rep":1,"rc":0,"seconds":345.396}
+{"candidate":"d","mode":"dep","rep":1,"rc":0,"seconds":324.966}
+{"candidate":"e","mode":"dep","rep":1,"rc":0,"seconds":336.278}
+{"candidate":"a","mode":"warm","rep":6,"rc":0,"seconds":34.655}
+{"candidate":"b","mode":"warm","rep":6,"rc":0,"seconds":31.975}
+{"candidate":"c","mode":"warm","rep":6,"rc":0,"seconds":52.645}
+{"candidate":"d","mode":"warm","rep":6,"rc":0,"seconds":43.204}
+{"candidate":"e","mode":"warm","rep":6,"rc":0,"seconds":67.342}
+MATRIX-DONE

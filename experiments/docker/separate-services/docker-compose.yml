@@ -1,0 +1,79 @@
+# Candidate E: frontend (nginx, static UI + /api proxy) and backend (API + Chromium).
+#   docker compose -f separate-services/docker-compose.yml up -d --build   (from experiments/docker)
+# Only the frontend publishes a port. The backend trusts X-Forwarded-For from
+# nginx (fixed IP) and from the bridge gateway (where a host Caddy connects from,
+# as on the production VM), so rate limits still see the real client.
+name: vlx-e
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  init: true
+  restart: unless-stopped
+  logging:
+    driver: local
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  backend:
+    <<: *hardening
+    build:
+      context: ../../..
+      dockerfile: experiments/docker/separate-services/Dockerfile.backend
+      args: { VCS_REF: "${VCS_REF:-unknown}" }
+    image: vlx/verifylens-backend:e
+    container_name: vlx-e-backend
+    environment:
+      FORWARDED_ALLOW_IPS: "172.31.250.10,172.31.250.1"
+    secrets: [jwt_secret_key, gemini_api_key]
+    volumes:
+      - data:/data
+      - backups:/backups
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    shm_size: "1gb"
+    # Same total budget as candidates A-D (2 CPUs, 2 GiB) split across both containers.
+    mem_limit: 1920m
+    cpus: ${BE_CPUS:-1.5}
+    pids_limit: ${PIDS_LIMIT:-512}
+    stop_grace_period: 30s
+    networks:
+      app: { ipv4_address: 172.31.250.20 }
+
+  frontend:
+    <<: *hardening
+    build:
+      context: ../../..
+      dockerfile: experiments/docker/separate-services/Dockerfile.frontend
+      args: { VCS_REF: "${VCS_REF:-unknown}" }
+    image: vlx/verifylens-frontend:e
+    container_name: vlx-e-frontend
+    ports:
+      - "127.0.0.1:${PORT:-18005}:8080"
+    tmpfs:
+      # nginx-unprivileged keeps its pid file and proxy buffers under /tmp.
+      - /tmp:size=32m,mode=1777
+    mem_limit: 128m
+    cpus: ${FE_CPUS:-0.5}
+    pids_limit: 64
+    depends_on:
+      backend: { condition: service_healthy }
+    networks:
+      app: { ipv4_address: 172.31.250.10 }
+
+networks:
+  app:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
+          gateway: 172.31.250.1
+
+secrets:
+  jwt_secret_key:
+    file: ../local/secrets/jwt_secret_key
+  gemini_api_key:
+    file: ../local/secrets/gemini_api_key
+
+volumes:
+  data:
+  backups:

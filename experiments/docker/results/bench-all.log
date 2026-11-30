@@ -1,0 +1,71 @@
+== b 00:22:46
+{"seconds": 20.04, "samples": 81, "mem_avg_mb": 85.0, "mem_max_mb": 85.5, "anon_avg_mb": 81.3, "anon_max_mb": 81.3, "cpu_seconds": 0.03, "cpu_cores_avg": 0.001, "pids_max": 6, "memory_peak_since_start_mb": 151.2, "pids_peak_since_start": 12}
+{"c":8,"rps":240.2,"p50_ms":20.42,"p95_ms":118.6,"error_rate":0.0}
+{"c":8,"rps":240.1,"p50_ms":20.44,"p95_ms":119.35,"error_rate":0.0}
+{"c":8,"rps":240.6,"p50_ms":20.54,"p95_ms":118.2,"error_rate":0.0}
+{"c":8,"rps":243.6,"p50_ms":19.92,"p95_ms":118.71,"error_rate":0.0}
+{"c":8,"rps":243.1,"p50_ms":20.56,"p95_ms":116.86,"error_rate":0.0}
+{"c":1,"rps":239.0,"p50_ms":4.32,"p95_ms":6.62,"error_rate":0.0}
+{"c":1,"rps":252.7,"p50_ms":3.94,"p95_ms":6.59,"error_rate":0.0}
+{"c":1,"rps":254.7,"p50_ms":3.9,"p95_ms":6.46,"error_rate":0.0}
+{"c":32,"rps":236.4,"p50_ms":80.35,"p95_ms":452.37,"error_rate":0.0}
+{"c":32,"rps":235.1,"p50_ms":80.82,"p95_ms":461.24,"error_rate":0.0}
+{"c":32,"rps":237.8,"p50_ms":82.37,"p95_ms":448.25,"error_rate":0.0}
+done: /home/praveen/task/task03/experiments/docker/results/bench/b
+== c 00:30:02
+{"seconds": 20.05, "samples": 81, "mem_avg_mb": 121.2, "mem_max_mb": 121.8, "anon_avg_mb": 81.4, "anon_max_mb": 81.4, "cpu_seconds": 0.03, "cpu_cores_avg": 0.002, "pids_max": 7, "memory_peak_since_start_mb": 186.9, "pids_peak_since_start": 13}
+{"c":8,"rps":242.4,"p50_ms":20.7,"p95_ms":115.53,"error_rate":0.0}
+{"c":8,"rps":241.7,"p50_ms":20.86,"p95_ms":114.65,"error_rate":0.0}
+{"c":8,"rps":243.8,"p50_ms":20.89,"p95_ms":113.95,"error_rate":0.0}
+{"c":8,"rps":241.0,"p50_ms":20.64,"p95_ms":118.22,"error_rate":0.0}
+{"c":8,"rps":244.2,"p50_ms":20.45,"p95_ms":115.53,"error_rate":0.0}
+{"c":1,"rps":245.4,"p50_ms":4.19,"p95_ms":6.48,"error_rate":0.0}
+{"c":1,"rps":255.8,"p50_ms":3.85,"p95_ms":6.54,"error_rate":0.0}
+{"c":1,"rps":252.0,"p50_ms":3.94,"p95_ms":6.66,"error_rate":0.0}
+{"c":32,"rps":235.5,"p50_ms":83.59,"p95_ms":445.9,"error_rate":0.0}
+{"c":32,"rps":239.0,"p50_ms":81.0,"p95_ms":445.7,"error_rate":0.0}
+{"c":32,"rps":237.2,"p50_ms":78.6,"p95_ms":448.31,"error_rate":0.0}
+done: /home/praveen/task/task03/experiments/docker/results/bench/c
+== d 00:37:17
+{"seconds": 20.03, "samples": 81, "mem_avg_mb": 121.3, "mem_max_mb": 121.4, "anon_avg_mb": 81.4, "anon_max_mb": 81.4, "cpu_seconds": 0.04, "cpu_cores_avg": 0.002, "pids_max": 7, "memory_peak_since_start_mb": 186.6, "pids_peak_since_start": 13}
+{"c":8,"rps":241.8,"p50_ms":20.01,"p95_ms":120.01,"error_rate":0.0}
+{"c":8,"rps":244.7,"p50_ms":20.29,"p95_ms":115.9,"error_rate":0.0}
+{"c":8,"rps":242.1,"p50_ms":20.21,"p95_ms":115.69,"error_rate":0.0}
+{"c":8,"rps":239.6,"p50_ms":20.36,"p95_ms":119.42,"error_rate":0.0}
+{"c":8,"rps":239.8,"p50_ms":20.95,"p95_ms":116.87,"error_rate":0.0}
+{"c":1,"rps":237.4,"p50_ms":4.34,"p95_ms":6.91,"error_rate":0.0}
+{"c":1,"rps":246.5,"p50_ms":4.14,"p95_ms":6.6,"error_rate":0.0}
+{"c":1,"rps":258.0,"p50_ms":3.86,"p95_ms":6.37,"error_rate":0.0}
+{"c":32,"rps":236.2,"p50_ms":79.12,"p95_ms":458.16,"error_rate":0.0}
+{"c":32,"rps":235.8,"p50_ms":80.11,"p95_ms":451.55,"error_rate":0.0}
+{"c":32,"rps":239.0,"p50_ms":78.98,"p95_ms":450.0,"error_rate":0.0}
+done: /home/praveen/task/task03/experiments/docker/results/bench/d
+== a 00:44:32
+{"seconds": 20.05, "samples": 81, "mem_avg_mb": 122.7, "mem_max_mb": 123.1, "anon_avg_mb": 81.4, "anon_max_mb": 81.4, "cpu_seconds": 0.03, "cpu_cores_avg": 0.001, "pids_max": 7, "memory_peak_since_start_mb": 188.2, "pids_peak_since_start": 13}
+{"c":8,"rps":241.0,"p50_ms":20.56,"p95_ms":116.32,"error_rate":0.0}
+{"c":8,"rps":244.1,"p50_ms":20.33,"p95_ms":116.3,"error_rate":0.0}
+{"c":8,"rps":243.5,"p50_ms":20.17,"p95_ms":117.98,"error_rate":0.0}
+{"c":8,"rps":239.5,"p50_ms":21.31,"p95_ms":114.94,"error_rate":0.0}
+{"c":8,"rps":243.3,"p50_ms":20.57,"p95_ms":116.38,"error_rate":0.0}
+{"c":1,"rps":263.4,"p50_ms":3.72,"p95_ms":6.31,"error_rate":0.0}
+{"c":1,"rps":242.1,"p50_ms":4.23,"p95_ms":6.68,"error_rate":0.0}
+{"c":1,"rps":244.2,"p50_ms":4.19,"p95_ms":6.66,"error_rate":0.0}
+{"c":32,"rps":237.5,"p50_ms":82.93,"p95_ms":452.32,"error_rate":0.0}
+{"c":32,"rps":235.7,"p50_ms":84.32,"p95_ms":449.76,"error_rate":0.0}
+{"c":32,"rps":236.7,"p50_ms":84.57,"p95_ms":443.84,"error_rate":0.0}
+done: /home/praveen/task/task03/experiments/docker/results/bench/a
+== e 00:51:47
+{"seconds": 20.05, "samples": 81, "mem_avg_mb": 105.9, "mem_max_mb": 106.9, "anon_avg_mb": 91.9, "anon_max_mb": 91.9, "cpu_seconds": 0.06, "cpu_cores_avg": 0.003, "pids_max": 25, "memory_peak_since_start_mb": 178.2, "pids_peak_since_start": 37}
+{"c":8,"rps":298.3,"p50_ms":11.92,"p95_ms":103.27,"error_rate":0.0}
+{"c":8,"rps":295.3,"p50_ms":12.33,"p95_ms":103.35,"error_rate":0.0}
+{"c":8,"rps":299.4,"p50_ms":12.25,"p95_ms":103.41,"error_rate":0.0}
+{"c":8,"rps":288.9,"p50_ms":12.61,"p95_ms":106.35,"error_rate":0.0}
+{"c":8,"rps":289.8,"p50_ms":13.05,"p95_ms":106.23,"error_rate":0.0}
+{"c":1,"rps":264.8,"p50_ms":3.29,"p95_ms":6.8,"error_rate":0.0}
+{"c":1,"rps":259.3,"p50_ms":3.39,"p95_ms":6.86,"error_rate":0.0}
+{"c":1,"rps":261.2,"p50_ms":3.25,"p95_ms":6.93,"error_rate":0.0}
+{"c":32,"rps":271.6,"p50_ms":41.9,"p95_ms":411.83,"error_rate":0.0}
+{"c":32,"rps":273.3,"p50_ms":36.63,"p95_ms":411.83,"error_rate":0.0}
+{"c":32,"rps":272.4,"p50_ms":37.08,"p95_ms":410.49,"error_rate":0.0}
+done: /home/praveen/task/task03/experiments/docker/results/bench/e
+BENCH-DONE

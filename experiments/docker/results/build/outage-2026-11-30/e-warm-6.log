@@ -1,0 +1,13 @@
+time="2026-11-30T22:39:20+05:30" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [backend internal] load build definition from Dockerfile.backend
+#1 transferring dockerfile: 3.54kB done
+#1 DONE 0.0s
+
+#2 [backend] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 ERROR: failed to authorize: failed to fetch anonymous token: Get "https://auth.docker.io/token?scope=repository%3Adocker%2Fdockerfile%3Apull&service=registry.docker.io": dial tcp: lookup auth.docker.io on 127.0.0.53:53: server misbehaving
+------
+ > [backend] resolve image config for docker-image://docker.io/docker/dockerfile:1:
+------
+failed to solve: failed to fetch anonymous token: Get "https://auth.docker.io/token?scope=repository%3Adocker%2Fdockerfile%3Apull&service=registry.docker.io": dial tcp: lookup auth.docker.io on 127.0.0.53:53: server misbehaving

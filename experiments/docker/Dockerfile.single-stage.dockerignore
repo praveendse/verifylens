@@ -1,0 +1,36 @@
+# Experiment copy of the repo-root .dockerignore (BuildKit reads <Dockerfile>.dockerignore
+# instead of the root file). Only change: the experiments folder (dummy secrets, results).
+# Docker matches these from the repo root; "**/" is needed for nested paths.
+
+# Secrets — never bake into an image
+**/.env
+**/.env.*
+!**/.env.example
+
+# Live data and backups (password hashes, search history)
+data/
+backups/
+**/*.db
+**/*.db-wal
+**/*.db-shm
+
+# Built/installed inside the image instead
+frontend/dist/
+frontend/node_modules/
+
+# Not needed at runtime
+output/
+backend/tests/
+backend/pytest.ini
+docs/
+.vscode/
+.git/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+**/*.backup
+Dockerfile
+docker-compose.yml
+DEPLOY.md
+
+experiments/

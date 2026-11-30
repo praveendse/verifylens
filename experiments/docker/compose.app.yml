@@ -1,0 +1,39 @@
+# Experiment copy of the production docker-compose.yml semantics (baseline B).
+# Differences from production, all for isolation only: experiment names, port,
+# image tag, named backup volume, dummy secrets under local/ (never real ones).
+#   CANDIDATE=b DOCKERFILE=Dockerfile.baseline PORT=18001 docker compose -f compose.app.yml up -d --build
+name: vlx-${CANDIDATE:?set CANDIDATE}
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: experiments/docker/${DOCKERFILE:?set DOCKERFILE}
+      args:
+        VCS_REF: "${VCS_REF:-unknown}"
+    image: vlx/verifylens:${CANDIDATE}
+    container_name: vlx-${CANDIDATE}-app
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PORT:?set PORT}:8000"
+    environment:
+      FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-127.0.0.1}"
+    secrets:
+      - jwt_secret_key
+      - gemini_api_key
+    volumes:
+      - data:/data
+      - backups:/backups
+    shm_size: "1gb"
+    mem_limit: 2g
+    security_opt:
+      - no-new-privileges:true
+
+secrets:
+  jwt_secret_key:
+    file: ./local/secrets/jwt_secret_key
+  gemini_api_key:
+    file: ./local/secrets/gemini_api_key
+
+volumes:
+  data:
+  backups:

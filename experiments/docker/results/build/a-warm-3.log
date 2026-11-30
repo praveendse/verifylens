@@ -1,0 +1,68 @@
+time="2026-11-30T21:29:36+05:30" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [app internal] load build definition from Dockerfile.single-stage
+#1 transferring dockerfile: 4.80kB done
+#1 DONE 0.1s
+
+#2 [app] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.4s
+
+#3 [app] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
+#3 CACHED
+
+#4 [app internal] load metadata for docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#4 DONE 0.1s
+
+#5 [app internal] load build context
+#5 transferring context:
+#5 ...
+
+#6 [app stage-0 1/9] FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#6 resolve docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 0.1s done
+#6 DONE 0.1s
+
+#5 [app internal] load build context
+#5 transferring context: 198.34kB 0.5s done
+#5 DONE 0.6s
+
+#7 [app stage-0 5/9] RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin verifylens  && mkdir -p /data /backups  && chown verifylens:verifylens /data /backups
+#7 CACHED
+
+#8 [app stage-0 6/9] RUN --mount=type=bind,source=frontend,target=/src/frontend <<'SH' (set -eu...)
+#8 CACHED
+
+#9 [app stage-0 7/9] COPY backend/app/ app/
+#9 CACHED
+
+#10 [app stage-0 8/9] COPY backend/security/ security/
+#10 CACHED
+
+#11 [app stage-0 2/9] WORKDIR /app/backend
+#11 CACHED
+
+#12 [app stage-0 3/9] COPY backend/requirements-prod.txt .
+#12 CACHED
+
+#13 [app stage-0 4/9] RUN apt-get update  && apt-get install -y --no-install-recommends libatomic1  && python -m venv "/opt/venv"  && pip install --no-cache-dir --only-binary=:all: -r requirements-prod.txt  && playwright install --with-deps chromium  && rm -rf /var/lib/apt/lists/* /root/.cache
+#13 CACHED
+
+#14 [app stage-0 9/9] COPY backend/scripts/ scripts/
+#14 CACHED
+
+#15 [app] exporting to image
+#15 exporting layers done
+#15 exporting manifest sha256:b7f3d45c473640380da72626539642590a90602b8031ac69ccfe85250644b687 0.0s done
+#15 exporting config sha256:9a484ffaf1c119527661531c4f3538f7549be3cc70bbcaee1e8aa20031b69081 0.0s done
+#15 exporting attestation manifest sha256:01ee4f195ec97ac67cf61fe36a34170b5107ef5cc4a8f3cdcec1a7b939e045f9
+#15 exporting attestation manifest sha256:01ee4f195ec97ac67cf61fe36a34170b5107ef5cc4a8f3cdcec1a7b939e045f9 0.2s done
+#15 exporting manifest list sha256:bf0d449176477e8a650bb399a253f38c7c70c55c9c7c2cc3d663315bfd125702
+#15 exporting manifest list sha256:bf0d449176477e8a650bb399a253f38c7c70c55c9c7c2cc3d663315bfd125702 0.1s done
+#15 naming to docker.io/vlx/verifylens:a done
+#15 unpacking to docker.io/vlx/verifylens:a 0.0s done
+#15 DONE 0.5s
+
+#16 [app] resolving provenance for metadata file
+#16 DONE 0.0s
+ app  Built

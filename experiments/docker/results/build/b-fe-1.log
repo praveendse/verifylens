@@ -1,0 +1,119 @@
+time="2026-11-30T21:25:57+05:30" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [app internal] load build definition from Dockerfile.baseline
+#1 transferring dockerfile: 3.37kB done
+#1 DONE 0.0s
+
+#2 [app] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.4s
+
+#3 [app] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
+#3 CACHED
+
+#4 [app internal] load metadata for docker.io/library/node:22-bookworm-slim
+#4 ...
+
+#5 [app internal] load metadata for docker.io/library/python:3.12-slim-bookworm
+#5 DONE 0.5s
+
+#4 [app internal] load metadata for docker.io/library/node:22-bookworm-slim
+#4 DONE 0.5s
+
+#6 [app frontend 1/6] FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#6 resolve docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb 0.0s done
+#6 DONE 0.0s
+
+#7 [app stage-1 1/9] FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#7 resolve docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 0.0s done
+#7 DONE 0.0s
+
+#8 [app internal] load build context
+#8 transferring context: 27B
+#8 transferring context: 8.99kB 0.5s done
+#8 DONE 0.6s
+
+#9 [app frontend 2/6] WORKDIR /build
+#9 CACHED
+
+#10 [app frontend 3/6] COPY frontend/package.json frontend/package-lock.json ./
+#10 CACHED
+
+#11 [app frontend 4/6] RUN npm ci --no-audit --no-fund
+#11 CACHED
+
+#12 [app frontend 5/6] COPY frontend/ ./
+#12 DONE 0.2s
+
+#13 [app frontend 6/6] RUN npm run build
+#13 1.086 
+#13 1.086 > verifylens-frontend@2.0.0 build
+#13 1.086 > tsc --noEmit && vite build
+#13 1.086 
+#13 7.365 vite v8.3.8 building client environment for production...
+#13 7.385 transforming...
+#13 7.903 ✓ 2587 modules transformed.
+#13 8.107 rendering chunks...
+#13 8.281 computing gzip size...
+#13 8.301 dist/index.html                                              0.83 kB │ gzip:   0.45 kB
+#13 8.301 dist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB
+#13 8.301 dist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB
+#13 8.301 dist/assets/logo-mark-CTqX4CdD.webp                         13.57 kB
+#13 8.301 dist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB
+#13 8.301 dist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB
+#13 8.301 dist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB
+#13 8.301 dist/assets/login-bg-DfvfxPuB.jpeg                          67.05 kB
+#13 8.301 dist/assets/app-bg-tmQAd799.png                            232.15 kB
+#13 8.301 dist/assets/UsersPage-Cqz6ubQW.css                           1.87 kB │ gzip:   0.80 kB
+#13 8.301 dist/assets/OverviewPage-B5Msf34Q.css                        8.02 kB │ gzip:   2.23 kB
+#13 8.301 dist/assets/index-Dc585G40.css                              62.20 kB │ gzip:  12.96 kB
+#13 8.301 dist/assets/queries-BHEjXHOx.js                              1.19 kB │ gzip:   0.53 kB
+#13 8.301 dist/assets/jsx-runtime-Wy9s6hX0.js                          8.91 kB │ gzip:   3.39 kB
+#13 8.301 dist/assets/OverviewPage-Bc7cHOhY.js                        15.70 kB │ gzip:   5.16 kB
+#13 8.301 dist/assets/UsersPage-DRThRZsc.js                           19.50 kB │ gzip:   6.18 kB
+#13 8.301 dist/assets/MarkdownReport-DvUz0EsY.js                     164.27 kB │ gzip:  49.19 kB
+#13 8.301 dist/assets/index-DiBi-weu.js                              419.90 kB │ gzip: 129.90 kB
+#13 8.301 
+#13 8.316 ✓ built in 950ms
+#13 DONE 8.6s
+
+#14 [app stage-1 5/9] RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin verifylens  && mkdir -p /data /backups  && chown verifylens:verifylens /data /backups
+#14 CACHED
+
+#15 [app stage-1 6/9] COPY backend/app/ app/
+#15 CACHED
+
+#16 [app stage-1 7/9] COPY backend/security/ security/
+#16 CACHED
+
+#17 [app stage-1 8/9] COPY backend/scripts/ scripts/
+#17 CACHED
+
+#18 [app stage-1 2/9] WORKDIR /app/backend
+#18 CACHED
+
+#19 [app stage-1 3/9] COPY backend/requirements-prod.txt .
+#19 CACHED
+
+#20 [app stage-1 4/9] RUN apt-get update  && apt-get install -y --no-install-recommends libatomic1  && pip install --root-user-action=ignore -r requirements-prod.txt  && playwright install --with-deps chromium  && rm -rf /var/lib/apt/lists/* /root/.cache
+#20 CACHED
+
+#21 [app stage-1 9/9] COPY --from=frontend /build/dist /app/frontend/dist
+#21 CACHED
+
+#22 [app] exporting to image
+#22 exporting layers done
+#22 exporting manifest sha256:4e3cd78e960cddb1200ad4f2199e6704872214cf3249e9f2250333db28b01baa 0.0s done
+#22 exporting config sha256:da7020e8eb90df012c92a72c36e153e06fe4b5858f7325d998f4a8217f855664 0.0s done
+#22 exporting attestation manifest sha256:7061785da73f9cafa5fc822e58b2f962dae92e3927ad76064ce3468d46a8f51f
+#22 exporting attestation manifest sha256:7061785da73f9cafa5fc822e58b2f962dae92e3927ad76064ce3468d46a8f51f 0.2s done
+#22 exporting manifest list sha256:cef96f0957039f0b75bed36550137cd409fabe47c5ccef87121eb8fad6714466
+#22 exporting manifest list sha256:cef96f0957039f0b75bed36550137cd409fabe47c5ccef87121eb8fad6714466 done
+#22 naming to docker.io/vlx/verifylens:b done
+#22 unpacking to docker.io/vlx/verifylens:b 0.0s done
+#22 DONE 0.4s
+
+#23 [app] resolving provenance for metadata file
+#23 DONE 0.1s
+ app  Built

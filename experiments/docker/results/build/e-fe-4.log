@@ -1,0 +1,155 @@
+time="2026-11-30T21:34:04+05:30" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [backend internal] load build definition from Dockerfile.backend
+#1 transferring dockerfile: 3.54kB done
+#1 DONE 0.0s
+
+#2 [backend] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.5s
+
+#3 [backend] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#3 CACHED
+
+#4 [backend internal] load metadata for docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#4 DONE 0.0s
+
+#5 [backend 1/8] FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#5 resolve docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 0.0s done
+#5 DONE 0.0s
+
+#6 [backend internal] load build context
+#6 transferring context: 193.09kB 0.0s done
+#6 DONE 0.0s
+
+#7 [backend 2/8] WORKDIR /app/backend
+#7 CACHED
+
+#8 [backend 4/8] RUN apt-get update  && apt-get install -y --no-install-recommends libatomic1  && python -m venv "/opt/venv"  && pip install --no-cache-dir --only-binary=:all: -r requirements-prod.txt  && playwright install --with-deps chromium  && rm -rf /var/lib/apt/lists/* /root/.cache
+#8 CACHED
+
+#9 [backend 3/8] COPY backend/requirements-prod.txt .
+#9 CACHED
+
+#10 [backend 5/8] RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin verifylens  && mkdir -p /data /backups  && chown verifylens:verifylens /data /backups
+#10 CACHED
+
+#11 [backend 6/8] COPY backend/app/ app/
+#11 CACHED
+
+#12 [backend 7/8] COPY backend/security/ security/
+#12 CACHED
+
+#13 [backend 8/8] COPY backend/scripts/ scripts/
+#13 CACHED
+
+#14 [backend] exporting to image
+#14 exporting layers done
+#14 exporting manifest sha256:a11ef64a9aef5f251ef1ec7455c3bc934be75c5002885f6c53296d87e5e29b9d done
+#14 exporting config sha256:2ced5dc5d2749f52706d8050880c90955063d9fef967e08b57e11043f9d3ac21 done
+#14 exporting attestation manifest sha256:c9cd6f51fa3968b55c9ba8ea7d5cf463a4f2b5e0c56cd8c1e4240c104fb9d32f 0.0s done
+#14 exporting manifest list sha256:19d58b8c0b8bb5a433bc2ef849d982864e35d6368b13eec0963a30a17586cb2b done
+#14 naming to docker.io/vlx/verifylens-backend:e done
+#14 unpacking to docker.io/vlx/verifylens-backend:e 0.0s done
+#14 DONE 0.1s
+
+#15 [backend] resolving provenance for metadata file
+#15 DONE 0.0s
+
+#16 [frontend internal] load build definition from Dockerfile.frontend
+#16 transferring dockerfile: 2.13kB done
+#16 DONE 0.0s
+
+#2 [frontend] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 1.0s
+
+#3 [frontend] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#3 CACHED
+
+#17 [frontend internal] load metadata for docker.io/nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+#17 DONE 0.0s
+
+#18 [frontend internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#18 DONE 0.0s
+
+#19 [frontend build 1/7] FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#19 resolve docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb 0.0s done
+#19 DONE 0.0s
+
+#20 [frontend stage-1 1/3] FROM docker.io/nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+#20 resolve docker.io/nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03 0.0s done
+#20 DONE 0.0s
+
+#21 [frontend internal] load build context
+#21 transferring context: 1.00MB 0.6s done
+#21 DONE 0.6s
+
+#22 [frontend build 2/7] WORKDIR /build
+#22 CACHED
+
+#23 [frontend build 3/7] RUN chown node:node /build
+#23 CACHED
+
+#24 [frontend build 4/7] COPY --chown=node:node frontend/package.json frontend/package-lock.json ./
+#24 CACHED
+
+#25 [frontend build 5/7] RUN npm ci --no-audit --no-fund
+#25 CACHED
+
+#26 [frontend build 6/7] COPY --chown=node:node frontend/ ./
+#26 DONE 0.0s
+
+#27 [frontend build 7/7] RUN npm run build
+#27 0.379 
+#27 0.379 > verifylens-frontend@2.0.0 build
+#27 0.379 > tsc --noEmit && vite build
+#27 0.379 
+#27 6.011 vite v8.3.8 building client environment for production...
+#27 6.028 transforming...
+#27 6.353 ✓ 2587 modules transformed.
+#27 6.493 rendering chunks...
+#27 6.610 computing gzip size...
+#27 6.620 dist/index.html                                              0.83 kB │ gzip:   0.45 kB
+#27 6.620 dist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB
+#27 6.620 dist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB
+#27 6.620 dist/assets/logo-mark-CTqX4CdD.webp                         13.57 kB
+#27 6.620 dist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB
+#27 6.620 dist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB
+#27 6.620 dist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB
+#27 6.620 dist/assets/login-bg-DfvfxPuB.jpeg                          67.05 kB
+#27 6.620 dist/assets/app-bg-tmQAd799.png                            232.15 kB
+#27 6.620 dist/assets/UsersPage-Cqz6ubQW.css                           1.87 kB │ gzip:   0.80 kB
+#27 6.620 dist/assets/OverviewPage-B5Msf34Q.css                        8.02 kB │ gzip:   2.23 kB
+#27 6.620 dist/assets/index-Dc585G40.css                              62.20 kB │ gzip:  12.96 kB
+#27 6.620 dist/assets/queries-BHEjXHOx.js                              1.19 kB │ gzip:   0.53 kB
+#27 6.620 dist/assets/jsx-runtime-Wy9s6hX0.js                          8.91 kB │ gzip:   3.39 kB
+#27 6.620 dist/assets/OverviewPage-Bc7cHOhY.js                        15.70 kB │ gzip:   5.16 kB
+#27 6.620 dist/assets/UsersPage-DRThRZsc.js                           19.50 kB │ gzip:   6.18 kB
+#27 6.620 dist/assets/MarkdownReport-DvUz0EsY.js                     164.27 kB │ gzip:  49.19 kB
+#27 6.620 dist/assets/index-DiBi-weu.js                              419.90 kB │ gzip: 129.90 kB
+#27 6.620 
+#27 6.625 ✓ built in 613ms
+#27 DONE 6.7s
+
+#28 [frontend stage-1 2/3] COPY experiments/docker/separate-services/nginx.conf /etc/nginx/conf.d/default.conf
+#28 CACHED
+
+#29 [frontend stage-1 3/3] COPY --from=build /build/dist /usr/share/nginx/html
+#29 CACHED
+
+#30 [frontend] exporting to image
+#30 exporting layers done
+#30 exporting manifest sha256:76cc2fb60562d03cd733f24221ff0c7abd4bf396f4addda220ff3a8ead9ce373 done
+#30 exporting config sha256:0013dce2ff652a9d5803be4f942c9aa2e9749b09df73bcfe578d292ff2fad7e6 done
+#30 exporting attestation manifest sha256:e2ce9e7879fbccf54128b1a123ff384a75c2633b34f086d9f70cfd0c5edd1d97 0.0s done
+#30 exporting manifest list sha256:5fef51c9bd0f022c19902a85e970a160adce87b391044587ce1408e71ddb4718 done
+#30 naming to docker.io/vlx/verifylens-frontend:e done
+#30 unpacking to docker.io/vlx/verifylens-frontend:e 0.0s done
+#30 DONE 0.1s
+
+#31 [frontend] resolving provenance for metadata file
+#31 DONE 0.0s
+ backend  Built
+ frontend  Built

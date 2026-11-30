@@ -1,0 +1,175 @@
+{
+ "identity": {
+  "ok": true,
+  "value": {
+   "Uid": "10001\t10001\t10001\t10001",
+   "Gid": "10001\t10001\t10001\t10001",
+   "Groups": "10001",
+   "CapEff": "0000000000000000",
+   "CapPrm": "0000000000000000",
+   "CapBnd": "0000000000000000",
+   "CapAmb": "0000000000000000",
+   "NoNewPrivs": "1",
+   "Seccomp": "2",
+   "euid": 10001
+  },
+  "seconds": 0.0
+ },
+ "mounts": {
+  "ok": true,
+  "value": [
+   {
+    "mount": "/",
+    "type": "overlay",
+    "opts": "ro,relatime,nouserxattr"
+   },
+   {
+    "mount": "/dev/shm",
+    "type": "tmpfs",
+    "opts": "rw,nosuid,nodev,noexec,relatime,size=1048576k,inode64"
+   },
+   {
+    "mount": "/tmp",
+    "type": "tmpfs",
+    "opts": "rw,nosuid,nodev,noexec,relatime,size=262144k,inode64"
+   },
+   {
+    "mount": "/data",
+    "type": "ext4",
+    "opts": "rw,relatime"
+   },
+   {
+    "mount": "/backups",
+    "type": "ext4",
+    "opts": "rw,relatime"
+   },
+   {
+    "mount": "/run/secrets/gemini_api_key",
+    "type": "ext4",
+    "opts": "ro,relatime"
+   },
+   {
+    "mount": "/run/secrets/jwt_secret_key",
+    "type": "ext4",
+    "opts": "ro,relatime"
+   }
+  ],
+  "seconds": 0.0
+ },
+ "write_probes": {
+  "ok": true,
+  "value": {
+   "/": "denied (Read-only file system)",
+   "/app": "denied (Read-only file system)",
+   "/app/backend": "denied (Read-only file system)",
+   "/app/backend/app": "denied (Read-only file system)",
+   "/app/frontend/dist": "denied (Read-only file system)",
+   "/opt/venv": "denied (Read-only file system)",
+   "/usr/local/lib/python3.12/site-packages": "denied (Read-only file system)",
+   "/ms-playwright": "denied (Read-only file system)",
+   "/etc": "denied (Read-only file system)",
+   "/usr/local/bin": "denied (Read-only file system)",
+   "/home/verifylens": "denied (Read-only file system)",
+   "/var/tmp": "denied (Read-only file system)",
+   "/tmp": "WRITABLE",
+   "/dev/shm": "WRITABLE",
+   "/data": "WRITABLE",
+   "/backups": "WRITABLE",
+   "/run/secrets": "denied (Read-only file system)",
+   "/app/backend/app/main.py": "denied (Permission denied)",
+   "/app/frontend/dist/index.html": "denied (Permission denied)",
+   "/etc/passwd": "denied (Permission denied)",
+   "/opt/venv/lib/python3.12/site-packages/playwright/__init__.py": "denied (Permission denied)"
+  },
+  "seconds": 0.04
+ },
+ "secrets": {
+  "ok": true,
+  "value": {
+   "gemini_api_key": {
+    "readable": true,
+    "mode": "0o444",
+    "uid": 1000
+   },
+   "jwt_secret_key": {
+    "readable": true,
+    "mode": "0o444",
+    "uid": 1000
+   }
+  },
+  "seconds": 0.0
+ },
+ "sqlite_rw": {
+  "ok": true,
+  "value": {
+   "db": "/data/search_history.db",
+   "journal_mode": "wal",
+   "probe_rows": 1,
+   "files": [
+    "search_history.db",
+    "search_history.db-shm",
+    "search_history.db-wal"
+   ]
+  },
+  "seconds": 0.9
+ },
+ "chromium_offline": {
+  "ok": true,
+  "value": {
+   "title": "ok:2",
+   "text": "verifylens",
+   "version": "159.0.8154.6"
+  },
+  "seconds": 0.73
+ },
+ "chromium_sandbox": {
+  "ok": false,
+  "error": "TargetClosedError: BrowserType.launch: Target page, context or browser has been closed\nBrowser logs:\nChromium sandboxing failed!\n================================\nTo avoid the sandboxing issue, do either of the following:\n  - (preferred): Configure your environment to support sandboxing\n  - (alternative): Launch Chromium without sandbox using 'chromiumSandbox: false' option\n========================",
+  "seconds": 0.72
+ },
+ "wikipedia_live": {
+  "ok": true,
+  "value": {
+   "title": "Eiffel Tower",
+   "fields": 24,
+   "image_bytes": 35899
+  },
+  "seconds": 4.51
+ },
+ "pipeline_fake_gemini": {
+  "ok": true,
+  "value": {
+   "title": "Eiffel Tower",
+   "report_bytes": 2533,
+   "labels": "agrees"
+  },
+  "seconds": 4.96
+ },
+ "backup": {
+  "ok": true,
+  "value": {
+   "rc": 0,
+   "count": 1,
+   "latest": "search_history-20261130T150948504073Z.db",
+   "tables": 5
+  },
+  "seconds": 0.06
+ },
+ "zombies": {
+  "ok": true,
+  "value": {
+   "zombies": 0,
+   "pid1": "/sbin/docker-init -- uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-hea"
+  },
+  "seconds": 0.0
+ },
+ "pip_cache": {
+  "ok": true,
+  "value": {
+   "rc": 1,
+   "out": "ERROR: pip cache commands can not function since cache is disabled.",
+   "root_cache_exists": false
+  },
+  "seconds": 0.81
+ }
+}

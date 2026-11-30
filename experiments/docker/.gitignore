@@ -1,0 +1,6 @@
+# Experiment-only: dummy secrets, temp databases, large raw artifacts
+local/
+results/**/*.db
+results/**/*.tar
+results/**/sbom-*.json
+results/security/trivy-image-*.json

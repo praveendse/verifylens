@@ -1,0 +1,90 @@
+# syntax=docker/dockerfile:1
+# Candidate A: single-stage reference. One FROM; Node is fetched only for the
+# frontend build and removed in the same layer, so it is not in the final image.
+# Built competently on purpose (same pins, same hardening as C/D where a single
+# stage allows it); its trade-offs are inherent to having one stage:
+#   - Node download + npm ci + vite build are one layer: any frontend change redoes all of it
+#   - a non-root build step needs setpriv inside a root RUN (no per-stage USER)
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    VIRTUAL_ENV=/opt/venv \
+    PATH=/opt/venv/bin:$PATH
+
+WORKDIR /app/backend
+COPY backend/requirements-prod.txt .
+# hadolint ignore=DL3008
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libatomic1 \
+ && python -m venv "$VIRTUAL_ENV" \
+ && pip install --no-cache-dir --only-binary=:all: -r requirements-prod.txt \
+ && playwright install --with-deps chromium \
+ && rm -rf /var/lib/apt/lists/* /root/.cache
+
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin verifylens \
+ && mkdir -p /data /backups \
+ && chown verifylens:verifylens /data /backups
+
+# Same Node release as node:22-bookworm-slim (22.23.5), checksum from nodejs.org SHASUMS256.txt.
+ARG NODE_VERSION=22.23.5
+ARG NODE_SHA256=c54118104acc524633b5abe106bbf44a53126ec8b4e5fa105cb92b5d7de8a1a1
+# One layer: fetch Node (checksum-verified), build as a throwaway "builder" user via
+# setpriv, copy dist into place as root, then delete Node, node_modules, caches and
+# the builder user. Sources are bind-mounted, so they add no layer either.
+RUN --mount=type=bind,source=frontend,target=/src/frontend <<'SH'
+set -eu
+python - <<'PY'
+import hashlib, os, tarfile, urllib.request
+v, want = os.environ["NODE_VERSION"], os.environ["NODE_SHA256"]
+url = f"https://nodejs.org/dist/v{v}/node-v{v}-linux-x64.tar.gz"
+data = urllib.request.urlopen(url, timeout=120).read()
+if hashlib.sha256(data).hexdigest() != want:
+    raise SystemExit("Node tarball checksum mismatch")
+with open("/tmp/node.tgz", "wb") as f:
+    f.write(data)
+with tarfile.open("/tmp/node.tgz") as t:
+    t.extractall("/opt", filter="data")
+os.rename(f"/opt/node-v{v}-linux-x64", "/opt/node")
+PY
+useradd --create-home --uid 10002 --shell /usr/sbin/nologin builder
+mkdir /tmp/fe
+cp -a /src/frontend/. /tmp/fe/
+rm -rf /tmp/fe/node_modules /tmp/fe/dist
+chown -R builder:builder /tmp/fe
+setpriv --reuid=builder --regid=builder --init-groups \
+  env HOME=/home/builder PATH="/opt/node/bin:$PATH" VITE_API_BASE_URL=/api/v1 \
+  sh -c 'cd /tmp/fe && npm ci --no-audit --no-fund && npm run build'
+mkdir -p /app/frontend
+cp -r /tmp/fe/dist /app/frontend/dist
+rm -rf /tmp/fe /tmp/node.tgz /opt/node
+userdel -r builder
+SH
+
+COPY backend/app/ app/
+COPY backend/security/ security/
+COPY backend/scripts/ scripts/
+
+ENV DATABASE_PATH=/data/search_history.db \
+    BACKUP_DIR=/backups \
+    HEADLESS=true \
+    FORWARDED_ALLOW_IPS=127.0.0.1
+
+ARG VCS_REF=unknown
+LABEL org.opencontainers.image.title="verifylens" \
+      org.opencontainers.image.description="VerifyLens: FastAPI API, React UI and headless Chromium" \
+      org.opencontainers.image.source="https://github.com/praveendse/verifylens" \
+      org.opencontainers.image.revision="${VCS_REF}" \
+      org.opencontainers.image.base.name="docker.io/library/python:3.12-slim-bookworm"
+
+# Numeric so runtimes/scanners can verify non-root without /etc/passwd (DL3066).
+USER 10001:10001
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"]
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--no-server-header"]

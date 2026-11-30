@@ -1,0 +1,13 @@
+{
+ "seconds": 25.32,
+ "samples": 102,
+ "mem_avg_mb": 145.8,
+ "mem_max_mb": 158.7,
+ "anon_avg_mb": 102.1,
+ "anon_max_mb": 114.4,
+ "cpu_seconds": 32.75,
+ "cpu_cores_avg": 1.293,
+ "pids_max": 18,
+ "memory_peak_since_start_mb": 188.2,
+ "pids_peak_since_start": 24
+}

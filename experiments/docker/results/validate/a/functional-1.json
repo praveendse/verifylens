@@ -1,0 +1,163 @@
+{
+ "base": "http://127.0.0.1:18002",
+ "passed": 31,
+ "failed": 0,
+ "history_records": 1,
+ "checks": [
+  {
+   "check": "health 200",
+   "pass": true,
+   "detail": "{\"status\":\"ok\",\"message\":\"Wikipedia Verification API is running\"}"
+  },
+  {
+   "check": "UI index served",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "check": "UI index no-cache",
+   "pass": true,
+   "detail": "no-cache"
+  },
+  {
+   "check": "UI references a JS asset",
+   "pass": true,
+   "detail": "['/assets/index-DiBi-weu.js']"
+  },
+  {
+   "check": "JS asset served",
+   "pass": true,
+   "detail": "(200, 'text/javascript; charset=utf-8')"
+  },
+  {
+   "check": "SPA fallback -> index",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "check": "unknown API path -> JSON 404",
+   "pass": true,
+   "detail": "{\"detail\":\"Not Found\"}"
+  },
+  {
+   "check": "no path traversal",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "check": "history requires auth (401)",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "check": "admin login",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "check": "refresh cookie set (HttpOnly, Secure, SameSite=Strict, path)",
+   "pass": true,
+   "detail": "verifylens_refresh=<redacted>; HttpOnly; Max-Age=28799; Path=/api/v1/auth; SameSite=strict; Secure"
+  },
+  {
+   "check": "me = admin",
+   "pass": true,
+   "detail": "{\"id\":1,\"username\":\"vlxadmin\",\"full_name\":null,\"role\":\"admin\",\"is_active\":true,\"must_change_password\":false,\"email\":null}"
+  },
+  {
+   "check": "refresh without CSRF header rejected",
+   "pass": true,
+   "detail": "403"
+  },
+  {
+   "check": "refresh with CSRF header -> new token",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "check": "refresh rotates cookie",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "old cookie within 30 s grace: token, no new cookie",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "check": "admin creates user (201, or 409 if exists)",
+   "pass": true,
+   "detail": "201"
+  },
+  {
+   "check": "new user blocked until password change (403)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "user changes password",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "check": "user session",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "check": "user forbidden /users (403)",
+   "pass": true,
+   "detail": "403"
+  },
+  {
+   "check": "user forbidden /admin/overview (403)",
+   "pass": true,
+   "detail": "403"
+  },
+  {
+   "check": "user forbidden /users/count (403)",
+   "pass": true,
+   "detail": "403"
+  },
+  {
+   "check": "admin overview 200",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "check": "user history 200",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "check": "bad token -> 401",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "check": "search reaches Gemini step and fails cleanly (5xx JSON)",
+   "pass": true,
+   "detail": "(500, '{\"detail\":\"Something went wrong on our side. Please try again, or contact your administrator if it keeps happening.\"}')"
+  },
+  {
+   "check": "failed search saved in history",
+   "pass": true,
+   "detail": "1"
+  },
+  {
+   "check": "history stats 200",
+   "pass": true,
+   "detail": "{\"match\":0,\"no_match\":0,\"error\":1,\"other\":0,\"total\":1,\"completed\":0}"
+  },
+  {
+   "check": "history list 200",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "check": "logout 204",
+   "pass": true,
+   "detail": "204"
+  }
+ ]
+}

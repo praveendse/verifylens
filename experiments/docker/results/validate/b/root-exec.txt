@@ -1,0 +1,4 @@
+/app/backend/app WRITABLE
+/usr/local/lib/python3.12/site-packages WRITABLE
+/ms-playwright WRITABLE
+/etc WRITABLE

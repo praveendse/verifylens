@@ -1,0 +1,26 @@
+# Local stand-in for production: same keys the deploy script relies on
+# (fixed container_name, image tag, health check from the image), experiment names only.
+name: vlx-deploy
+services:
+  app:
+    build:
+      context: ../../..
+      dockerfile: experiments/docker/${DOCKERFILE:-Dockerfile.hardened-two-stage}
+      args: { VCS_REF: "${VCS_REF:-unknown}" }
+    image: vlx/deploy:latest
+    container_name: vlx-deploy-app
+    restart: unless-stopped
+    ports: ["127.0.0.1:18010:8000"]
+    secrets: [jwt_secret_key, gemini_api_key]
+    volumes: [data:/data, backups:/backups]
+    shm_size: "1gb"
+    mem_limit: 2g
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    cap_drop: [ALL]
+    init: true
+secrets:
+  jwt_secret_key: { file: ../local/secrets/jwt_secret_key }
+  gemini_api_key: { file: ../local/secrets/gemini_api_key }
+volumes: { data: {}, backups: {} }

@@ -1,0 +1,11 @@
+C network gateway: 172.21.0.1; other vlx gateways: vlx-a_default=172.22.0.0/16 vlx-b_default=172.20.0.0/16 vlx-d_default=172.23.0.0/16 vlx-e_app=172.31.250.0/24 
+C image default (127.0.0.1) | XFF='<none>' -> app sees 172.21.0.1
+C image default (127.0.0.1) | XFF='6.6.6.6' -> app sees 172.21.0.1
+C image default (127.0.0.1) | XFF='1.1.1.1, 6.6.6.6' -> app sees 172.21.0.1
+C prod-like (gateway 172.21.0.1 trusted) | XFF='<none>' -> app sees 172.21.0.1
+C prod-like (gateway 172.21.0.1 trusted) | XFF='6.6.6.6' -> app sees 6.6.6.6
+C prod-like (gateway 172.21.0.1 trusted) | XFF='1.1.1.1, 6.6.6.6' -> app sees 6.6.6.6
+E (nginx + gateway trusted) | XFF='<none>' -> app sees 172.31.250.1
+E (nginx + gateway trusted) | XFF='6.6.6.6' -> app sees 6.6.6.6
+E (nginx + gateway trusted) | XFF='1.1.1.1, 6.6.6.6' -> app sees 6.6.6.6
+E backend FORWARDED_ALLOW_IPS=172.31.250.10,172.31.250.1

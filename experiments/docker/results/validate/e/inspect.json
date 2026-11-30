@@ -1,0 +1,84 @@
+{
+  "User": "10001:10001",
+  "Healthcheck": {
+    "Test": [
+      "CMD",
+      "python",
+      "-c",
+      "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"
+    ],
+    "Interval": 30000000000,
+    "Timeout": 5000000000,
+    "StartPeriod": 20000000000,
+    "Retries": 3
+  },
+  "Labels": {
+    "com.docker.compose.config-hash": "d457832cbf5587df6dc4f158f607f1dd4b994426fa18db4ed3b4910ccd6a1340",
+    "com.docker.compose.container-number": "1",
+    "com.docker.compose.depends_on": "",
+    "com.docker.compose.image": "sha256:77f402fbe844dbae695b60d7927ca950c44efaa04e6655046ffa43c492d12ce9",
+    "com.docker.compose.oneoff": "False",
+    "com.docker.compose.project": "vlx-e",
+    "com.docker.compose.project.config_files": "/home/praveen/task/task03/experiments/docker/separate-services/docker-compose.yml",
+    "com.docker.compose.project.working_dir": "/home/praveen/task/task03/experiments/docker/separate-services",
+    "com.docker.compose.replace": "vlx-e-backend",
+    "com.docker.compose.service": "backend",
+    "com.docker.compose.version": "2.40.3",
+    "org.opencontainers.image.base.name": "docker.io/library/python:3.12-slim-bookworm",
+    "org.opencontainers.image.description": "VerifyLens API and headless Chromium (no UI)",
+    "org.opencontainers.image.revision": "baef92ce33444f97011858db19687701924eee37",
+    "org.opencontainers.image.source": "https://github.com/praveendse/verifylens",
+    "org.opencontainers.image.title": "verifylens-backend"
+  },
+  "ReadonlyRootfs": true,
+  "CapDrop": [
+    "ALL"
+  ],
+  "CapAdd": null,
+  "SecurityOpt": [
+    "no-new-privileges:true"
+  ],
+  "PidsLimit": 512,
+  "NanoCpus": 1500000000,
+  "Memory": 2013265920,
+  "ShmSize": 1073741824,
+  "Init": true,
+  "Privileged": false,
+  "Tmpfs": {
+    "/tmp": "size=256m,mode=1777"
+  },
+  "LogConfig": {
+    "Type": "local",
+    "Config": {
+      "max-file": "5",
+      "max-size": "10m"
+    }
+  },
+  "PortBindings": {},
+  "Mounts": [
+    {
+      "Type": "bind",
+      "Source": "(host path)",
+      "Destination": "/run/secrets/gemini_api_key",
+      "RW": false
+    },
+    {
+      "Type": "bind",
+      "Source": "(host path)",
+      "Destination": "/run/secrets/jwt_secret_key",
+      "RW": false
+    },
+    {
+      "Type": "volume",
+      "Source": "vlx-e_data",
+      "Destination": "/data",
+      "RW": true
+    },
+    {
+      "Type": "volume",
+      "Source": "vlx-e_backups",
+      "Destination": "/backups",
+      "RW": true
+    }
+  ]
+}

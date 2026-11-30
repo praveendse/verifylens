@@ -1,0 +1,20 @@
+# Runtime hardening overlay, applied identically to candidates A, C and D:
+#   docker compose -f compose.app.yml -f compose.hardening.yml ...
+# Every value here is justified by a measurement in PROGRESS.md / evaluation.md.
+services:
+  app:
+    read_only: true
+    tmpfs:
+      # Pipeline scratch (TemporaryDirectory) and the Chromium profile.
+      - /tmp:size=256m,mode=1777
+    cap_drop:
+      - ALL
+    init: true
+    pids_limit: ${PIDS_LIMIT:-512}
+    cpus: ${CPUS:-2}
+    stop_grace_period: 30s
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "5"

@@ -1,0 +1,3 @@
+# A release that builds fine but never becomes healthy (unwritable DB path).
+FROM vlx/deploy:latest
+ENV DATABASE_PATH=/proc/vlx-broken/search_history.db

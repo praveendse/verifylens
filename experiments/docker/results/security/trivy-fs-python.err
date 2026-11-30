@@ -1,0 +1,4 @@
+2026-11-30T14:58:45Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-30T14:58:45Z	WARN	[pip] Unable to find python `site-packages` directory. License detection is skipped.	err="unable to find path to Python executable"
+2026-11-30T14:58:45Z	INFO	Number of language-specific files	num=1
+2026-11-30T14:58:45Z	INFO	[pip] Detecting vulnerabilities...

@@ -1,0 +1,33 @@
+{"candidate":"d","mode":"cold","rep":2,"rc":0,"seconds":456.624425837}
+{"candidate":"e","mode":"cold","rep":2,"rc":0,"seconds":523.170821415}
+{"candidate":"a","mode":"cold","rep":3,"rc":1,"seconds":246.930370695}
+FAILED a cold 3
+{"candidate":"b","mode":"cold","rep":3,"rc":1,"seconds":0.255184392}
+FAILED b cold 3
+{"candidate":"c","mode":"cold","rep":3,"rc":1,"seconds":0.240732551}
+FAILED c cold 3
+{"candidate":"d","mode":"cold","rep":3,"rc":1,"seconds":0.247093489}
+FAILED d cold 3
+{"candidate":"e","mode":"cold","rep":3,"rc":1,"seconds":0.332972137}
+FAILED e cold 3
+{"candidate":"a","mode":"dep","rep":1,"rc":1,"seconds":0.313925579}
+FAILED a dep 1
+{"candidate":"b","mode":"dep","rep":1,"rc":1,"seconds":0.258716220}
+FAILED b dep 1
+{"candidate":"c","mode":"dep","rep":1,"rc":1,"seconds":0.251996682}
+FAILED c dep 1
+{"candidate":"d","mode":"dep","rep":1,"rc":1,"seconds":0.234611797}
+FAILED d dep 1
+{"candidate":"e","mode":"dep","rep":1,"rc":1,"seconds":0.219885685}
+FAILED e dep 1
+{"candidate":"a","mode":"warm","rep":6,"rc":1,"seconds":0.217429397}
+FAILED final a
+{"candidate":"b","mode":"warm","rep":6,"rc":1,"seconds":0.220185857}
+FAILED final b
+{"candidate":"c","mode":"warm","rep":6,"rc":1,"seconds":0.238613734}
+FAILED final c
+{"candidate":"d","mode":"warm","rep":6,"rc":1,"seconds":0.259420971}
+FAILED final d
+{"candidate":"e","mode":"warm","rep":6,"rc":1,"seconds":0.244975558}
+FAILED final e
+MATRIX-DONE

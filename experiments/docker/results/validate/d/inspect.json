@@ -1,0 +1,91 @@
+{
+  "User": "10001:10001",
+  "Healthcheck": {
+    "Test": [
+      "CMD",
+      "python",
+      "-c",
+      "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"
+    ],
+    "Interval": 30000000000,
+    "Timeout": 5000000000,
+    "StartPeriod": 20000000000,
+    "Retries": 3
+  },
+  "Labels": {
+    "com.docker.compose.config-hash": "e4a0924684cc4413717c9424ea10296c6c0d7a0a717fef1d8db4eef8c098d68e",
+    "com.docker.compose.container-number": "1",
+    "com.docker.compose.depends_on": "",
+    "com.docker.compose.image": "sha256:0efc9ed556c2ab931f5d778e23e86705e1c8aec330a6ac180f8a3f8ad58aacf5",
+    "com.docker.compose.oneoff": "False",
+    "com.docker.compose.project": "vlx-d",
+    "com.docker.compose.project.config_files": "/home/praveen/task/task03/experiments/docker/compose.app.yml,/home/praveen/task/task03/experiments/docker/compose.hardening.yml",
+    "com.docker.compose.project.working_dir": "/home/praveen/task/task03/experiments/docker",
+    "com.docker.compose.replace": "vlx-d-app",
+    "com.docker.compose.service": "app",
+    "com.docker.compose.version": "2.40.3",
+    "org.opencontainers.image.base.name": "docker.io/library/python:3.12-slim-bookworm",
+    "org.opencontainers.image.description": "VerifyLens: FastAPI API, React UI and headless Chromium",
+    "org.opencontainers.image.revision": "baef92ce33444f97011858db19687701924eee37",
+    "org.opencontainers.image.source": "https://github.com/praveendse/verifylens",
+    "org.opencontainers.image.title": "verifylens"
+  },
+  "ReadonlyRootfs": true,
+  "CapDrop": [
+    "ALL"
+  ],
+  "CapAdd": null,
+  "SecurityOpt": [
+    "no-new-privileges:true"
+  ],
+  "PidsLimit": 512,
+  "NanoCpus": 2000000000,
+  "Memory": 2147483648,
+  "ShmSize": 1073741824,
+  "Init": true,
+  "Privileged": false,
+  "Tmpfs": {
+    "/tmp": "size=256m,mode=1777"
+  },
+  "LogConfig": {
+    "Type": "local",
+    "Config": {
+      "max-file": "5",
+      "max-size": "10m"
+    }
+  },
+  "PortBindings": {
+    "8000/tcp": [
+      {
+        "HostIp": "127.0.0.1",
+        "HostPort": "18004"
+      }
+    ]
+  },
+  "Mounts": [
+    {
+      "Type": "volume",
+      "Source": "vlx-d_backups",
+      "Destination": "/backups",
+      "RW": true
+    },
+    {
+      "Type": "bind",
+      "Source": "(host path)",
+      "Destination": "/run/secrets/gemini_api_key",
+      "RW": false
+    },
+    {
+      "Type": "bind",
+      "Source": "(host path)",
+      "Destination": "/run/secrets/jwt_secret_key",
+      "RW": false
+    },
+    {
+      "Type": "volume",
+      "Source": "vlx-d_data",
+      "Destination": "/data",
+      "RW": true
+    }
+  ]
+}

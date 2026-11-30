@@ -1,0 +1,77 @@
+{
+  "User": "verifylens",
+  "Healthcheck": {
+    "Test": [
+      "CMD-SHELL",
+      "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)\""
+    ],
+    "Interval": 30000000000,
+    "Timeout": 5000000000,
+    "StartPeriod": 20000000000,
+    "Retries": 3
+  },
+  "Labels": {
+    "com.docker.compose.config-hash": "b3b87eb2dc5104687df7a618237312d0a2185e18737e840d02e69914281172b6",
+    "com.docker.compose.container-number": "1",
+    "com.docker.compose.depends_on": "",
+    "com.docker.compose.image": "sha256:234be3bcdffcdfffb6f1f3a118034ca4c6ce9c47f7876f3fa5802e82a46a281e",
+    "com.docker.compose.oneoff": "False",
+    "com.docker.compose.project": "vlx-b",
+    "com.docker.compose.project.config_files": "/home/praveen/task/task03/experiments/docker/compose.app.yml",
+    "com.docker.compose.project.working_dir": "/home/praveen/task/task03/experiments/docker",
+    "com.docker.compose.replace": "vlx-b-app",
+    "com.docker.compose.service": "app",
+    "com.docker.compose.version": "2.40.3"
+  },
+  "ReadonlyRootfs": false,
+  "CapDrop": null,
+  "CapAdd": null,
+  "SecurityOpt": [
+    "no-new-privileges:true"
+  ],
+  "PidsLimit": null,
+  "NanoCpus": 0,
+  "Memory": 2147483648,
+  "ShmSize": 1073741824,
+  "Init": null,
+  "Privileged": false,
+  "Tmpfs": null,
+  "LogConfig": {
+    "Type": "json-file",
+    "Config": {}
+  },
+  "PortBindings": {
+    "8000/tcp": [
+      {
+        "HostIp": "127.0.0.1",
+        "HostPort": "18001"
+      }
+    ]
+  },
+  "Mounts": [
+    {
+      "Type": "volume",
+      "Source": "vlx-b_backups",
+      "Destination": "/backups",
+      "RW": true
+    },
+    {
+      "Type": "bind",
+      "Source": "(host path)",
+      "Destination": "/run/secrets/gemini_api_key",
+      "RW": false
+    },
+    {
+      "Type": "bind",
+      "Source": "(host path)",
+      "Destination": "/run/secrets/jwt_secret_key",
+      "RW": false
+    },
+    {
+      "Type": "volume",
+      "Source": "vlx-b_data",
+      "Destination": "/data",
+      "RW": true
+    }
+  ]
+}

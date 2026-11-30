@@ -1,0 +1,8 @@
+/usr/local/lib/python3.12/getpass.py:91: GetPassWarning: Can not control echo on the terminal.
+  passwd = fallback_getpass(prompt, stream)
+Warning: Password input may be echoed.
+Choose an admin password (12+ characters): 
+Warning: Password input may be echoed.
+Confirm admin password: 
+First admin created: username=vlxadmin, id=1
+Password was hashed; login endpoints are NOT implemented yet.

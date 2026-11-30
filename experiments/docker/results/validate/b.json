@@ -1,0 +1,19 @@
+{
+  "candidate": "b",
+  "ready_s": 2.803098939,
+  "healthy_s": 2.695609694,
+  "ready_after_replace_s": 2.060278241,
+  "stop_s": 0.609287480,
+  "exit_code": 0,
+  "records": 1,
+  "backups_before": 1,
+  "backups_after": 1,
+  "functional_1": {
+    "passed": 31,
+    "failed": 0
+  },
+  "functional_2": {
+    "passed": 28,
+    "failed": 0
+  }
+}
