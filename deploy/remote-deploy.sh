@@ -36,7 +36,7 @@ rollback() {
   git reset --keep "$PREV_SHA" || echo "::warning::Could not reset git to ${PREV_SHA}"
   if [[ $CONTAINER_REPLACED == 1 ]] && docker image inspect "$PREVIOUS_IMAGE" >/dev/null 2>&1; then
     docker tag "$PREVIOUS_IMAGE" "$IMAGE"
-    docker compose up -d --no-build
+    docker compose up -d --no-build --force-recreate
     echo "Previous version restarted."
   fi
   exit 1
@@ -48,13 +48,24 @@ git fetch --quiet origin main
 # --ff-only: refuses (instead of overwriting) if the VM checkout has diverged.
 git merge --ff-only --quiet "$SHA"
 
-if docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  docker tag "$IMAGE" "$PREVIOUS_IMAGE"
+# Remember the image the site is running right now, for rollback.
+RUNNING_IMAGE=$(docker inspect -f '{{.Image}}' "$CONTAINER" 2>/dev/null || true)
+if [[ -n $RUNNING_IMAGE ]]; then
+  docker tag "$RUNNING_IMAGE" "$PREVIOUS_IMAGE"
 fi
 
 docker compose build
+NEW_IMAGE=$(docker image inspect -f '{{.Id}}' "$IMAGE")
 CONTAINER_REPLACED=1
-docker compose up -d
+if [[ $RUNNING_IMAGE != "$NEW_IMAGE" ]]; then
+  # Compose v5 does not notice a rebuilt image by itself (`up -d` and
+  # `up -d --build` both leave the old container running), so force it.
+  echo "New image ${NEW_IMAGE:7:12} (was ${RUNNING_IMAGE:7:12}): recreating container."
+  docker compose up -d --force-recreate
+else
+  echo "Image unchanged: container keeps running."
+  docker compose up -d
+fi
 
 echo "Waiting for the container to report healthy..."
 deadline=$((SECONDS + HEALTH_TIMEOUT_SECONDS))

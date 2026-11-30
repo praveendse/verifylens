@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 30
     environment:
       name: production
-      url: ${{ env.APP_URL }}
+      url: https://verifylens.koreacentral.cloudapp.azure.com # literal: GitHub hides env-derived URLs
     steps:
       - uses: actions/checkout@v4
 
