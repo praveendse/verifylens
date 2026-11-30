@@ -1,0 +1,67 @@
+# Continuous deployment: every push to main runs the frontend and backend
+# checks, then deploys that exact commit to the Azure VM over SSH.
+# One-time setup (secrets, VM user): DEPLOY.md, "Automatic deploys".
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # "Run workflow" button: redeploy main by hand
+
+permissions:
+  contents: read
+
+# One deploy at a time, never cancelled halfway. A newer push waits its turn.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  APP_URL: https://verifylens.koreacentral.cloudapp.azure.com
+
+jobs:
+  frontend:
+    uses: ./.github/workflows/frontend.yml
+
+  backend:
+    uses: ./.github/workflows/backend.yml
+
+  deploy:
+    needs: [frontend, backend]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: ${{ env.APP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VM_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Pinned host key: refuse to connect if the VM's identity changes.
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy on the VM
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_APP_DIR: ${{ secrets.VM_APP_DIR }}
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+              -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+              "$VM_USER@$VM_HOST" \
+              "bash -s -- $(printf '%q ' "$GITHUB_SHA" "$VM_APP_DIR")" \
+              < deploy/remote-deploy.sh
+
+      - name: Check the public site
+        run: |
+          curl --fail --silent --show-error --max-time 10 \
+               --retry 6 --retry-delay 5 --retry-all-errors \
+               "$APP_URL/api/v1/health"

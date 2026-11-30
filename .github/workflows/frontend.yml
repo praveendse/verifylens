@@ -1,13 +1,12 @@
-# Frontend quality gate: every push and pull request that touches the frontend
-# must type-check, lint, be formatted, pass tests and build.
+# Frontend quality gate: pull requests that touch the frontend must type-check,
+# lint, be formatted, pass tests and build. Pushes to main run it through
+# deploy.yml before deploying.
 name: Frontend
 
 on:
-  push:
-    branches: [main]
-    paths: ['frontend/**', '.github/workflows/frontend.yml']
   pull_request:
     paths: ['frontend/**', '.github/workflows/frontend.yml']
+  workflow_call:
 
 permissions:
   contents: read

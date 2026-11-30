@@ -59,10 +59,74 @@ Copy `/srv/verifylens-backups` to another machine too.
 
 | Task | Command |
 |---|---|
-| Update to new code | `git pull && docker compose up -d --build` |
+| Update to new code | Automatic on every push to `main` (section 6). By hand: `git pull && docker compose up -d --build` |
 | User forgot password | Admin: **User management → Edit existing account → Reset password** |
 | Only admin forgot password | `docker compose exec app python -m scripts.reset_password --username admin` |
 | Rotate login secret | Replace `/etc/verifylens/jwt_secret_key`, `docker compose restart app` (everyone is logged out) |
+
+## 6. Automatic deploys (GitHub Actions)
+
+Every push to `main` runs the frontend and backend checks, then
+[.github/workflows/deploy.yml](.github/workflows/deploy.yml) SSHes into the VM
+and runs [deploy/remote-deploy.sh](deploy/remote-deploy.sh): fast-forward to
+that commit, rebuild, restart, wait for "healthy". A failed build leaves the
+old container running. A container that never turns healthy is rolled back to
+the previous code and image. Redeploy by hand: **Actions → Deploy → Run workflow**.
+
+### One-time setup
+
+**On your own machine**, make a key used only for deploys (no passphrase):
+
+```bash
+ssh-keygen -t ed25519 -N "" -C github-deploy -f verifylens-deploy
+```
+
+**On the VM**, as the user that will deploy:
+
+```bash
+# 1. Allow the key
+cat verifylens-deploy.pub >> ~/.ssh/authorized_keys
+
+# 2. This user must run docker without sudo
+sudo usermod -aG docker "$USER"     # log out and back in afterwards
+
+# 3. The checkout must be on main, cloned over https, with no local commits
+cd /path/to/task03 && git status && git remote -v
+
+# 4. If you started it with variables (BACKUP_DIR, FORWARDED_ALLOW_IPS...),
+#    keep them in a .env file next to docker-compose.yml (Compose reads it
+#    automatically) or in /etc/verifylens/deploy.env, so automatic deploys
+#    use the same ones:
+printf 'BACKUP_DIR=/srv/verifylens-backups\n' >> .env
+```
+
+**Host key** (pins the VM's identity so the deploy can't be redirected):
+
+```bash
+ssh-keyscan -t ed25519 verifylens.koreacentral.cloudapp.azure.com
+# compare its fingerprint with, on the VM:
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+**GitHub → repo Settings → Secrets and variables → Actions → New repository secret:**
+
+| Secret | Value |
+|---|---|
+| `VM_HOST` | `verifylens.koreacentral.cloudapp.azure.com` |
+| `VM_USER` | the VM user from above |
+| `VM_APP_DIR` | absolute path of the checkout, e.g. `/home/azureuser/task03` |
+| `VM_SSH_KEY` | full contents of `verifylens-deploy` (the private key) |
+| `VM_SSH_KNOWN_HOSTS` | the full line printed by `ssh-keyscan` |
+
+Then delete the private key file from your machine.
+
+**Azure:** the VM's network security group must allow inbound port 22 from
+GitHub Actions. Keep SSH password login disabled (key only).
+
+Broken code that reaches `main` is never deployed (the checks run again first),
+but it does block deploys until fixed. Don't mark the PR checks as "required"
+in branch protection: they only run when their folder changes, so other PRs
+would wait forever.
 
 ## Rules
 
