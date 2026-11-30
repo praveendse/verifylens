@@ -31,9 +31,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment:
-      name: production
-      url: https://verifylens.koreacentral.cloudapp.azure.com # literal: GitHub hides env-derived URLs
+    # No environment URL: it equals the VM_HOST secret, so GitHub masks it
+    # and only shows a warning.
+    environment: production
     steps:
       - uses: actions/checkout@v5
 

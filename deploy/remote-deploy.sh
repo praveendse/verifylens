@@ -54,16 +54,23 @@ if [[ -n $RUNNING_IMAGE ]]; then
   docker tag "$RUNNING_IMAGE" "$PREVIOUS_IMAGE"
 fi
 
+# What is inside an image (layers + config). Image IDs can't be compared:
+# BuildKit attaches build metadata (incl. the git commit), so every build
+# gets a new ID even when its contents are byte-identical.
+fingerprint() {
+  docker image inspect -f '{{json .RootFS.Layers}} {{json .Config}}' "$1" | sha256sum | cut -c1-12
+}
+
 docker compose build
-NEW_IMAGE=$(docker image inspect -f '{{.Id}}' "$IMAGE")
+OLD_FP=$( [[ -n $RUNNING_IMAGE ]] && fingerprint "$RUNNING_IMAGE" || echo none)
+NEW_FP=$(fingerprint "$IMAGE")
 CONTAINER_REPLACED=1
-if [[ $RUNNING_IMAGE != "$NEW_IMAGE" ]]; then
-  # Compose v5 does not notice a rebuilt image by itself (`up -d` and
-  # `up -d --build` both leave the old container running), so force it.
-  echo "New image ${NEW_IMAGE:7:12} (was ${RUNNING_IMAGE:7:12}): recreating container."
+if [[ $OLD_FP != "$NEW_FP" ]]; then
+  echo "Image contents changed (${OLD_FP} -> ${NEW_FP}): recreating container."
   docker compose up -d --force-recreate
 else
-  echo "Image unchanged: container keeps running."
+  # No restart. Still runs, so docker-compose.yml changes are applied.
+  echo "Image contents unchanged (${NEW_FP}): no restart needed."
   docker compose up -d
 fi
 
