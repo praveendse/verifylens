@@ -35,7 +35,7 @@ jobs:
       name: production
       url: https://verifylens.koreacentral.cloudapp.azure.com # literal: GitHub hides env-derived URLs
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Configure SSH
         env:
