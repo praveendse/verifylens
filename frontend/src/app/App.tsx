@@ -19,9 +19,9 @@ export function App() {
     // 1. server-data cache
     // 2. "who is signed in"
     // 3. URL to page
-    <QueryClientProvider client={queryClient}> 
-      <AuthProvider>                           
-        <RouterProvider router={router} />     
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <RouterProvider router={router} />
       </AuthProvider>
       {/* Dev only: stripped from production builds automatically. */}
       <ReactQueryDevtools buttonPosition="bottom-right" />
