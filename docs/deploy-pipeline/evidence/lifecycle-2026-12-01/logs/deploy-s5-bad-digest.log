@@ -1,0 +1,8 @@
+Deploying 14395ca03dfa9f2ddb79e9387f771613352eefd4 with 127.0.0.1:5055/vlx-life/verifylens@sha256:0000000000000000000000000000000000000000000000000000000000000000 (currently 14395ca03dfa9f2ddb79e9387f771613352eefd4)
+
+WARNING! Your credentials are stored unencrypted in '/tmp/tmp.aum8r5QBnB/config.json'.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/go/credential-store/
+
+Error response from daemon: failed to resolve reference "127.0.0.1:5055/vlx-life/verifylens@sha256:0000000000000000000000000000000000000000000000000000000000000000": 127.0.0.1:5055/vlx-life/verifylens@sha256:0000000000000000000000000000000000000000000000000000000000000000: not found
+::error::Deploy of 14395ca03dfa9f2ddb79e9387f771613352eefd4 (127.0.0.1:5055/vlx-life/verifylens@sha256:0000000000000000000000000000000000000000000000000000000000000000) failed. Rolling back to 14395ca03dfa9f2ddb79e9387f771613352eefd4.

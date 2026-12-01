@@ -1,0 +1,17 @@
+Deploying c4f79ebebc0c5c34fe9d7fa74f90f0d2f11c405f with 127.0.0.1:5055/vlx-life/verifylens@sha256:268092332acb5a3f024bf5ef9f49fefde9987a524208f9181c12adeba6bfe19e (currently 547d8a8e8046e07cac8b807eb7c9e41d2bde1c73)
+
+WARNING! Your credentials are stored unencrypted in '/tmp/tmp.XAm6AAzR2D/config.json'.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/go/credential-store/
+
+127.0.0.1:5055/vlx-life/verifylens@sha256:268092332acb5a3f024bf5ef9f49fefde9987a524208f9181c12adeba6bfe19e
+Image 127.0.0.1:5055/vlx-life/verifylens@sha256:268092332acb5a3f024bf5ef9f49fefde9987a524208f9181c12adeba6bfe19e: revision c4f79ebebc0c5c34fe9d7fa74f90f0d2f11c405f, build c4f79eb-run-107-1
+Replacing the container (was sha256:5cc4e2f443b2b1c8aa790498149e6c2acdd7e6056662b5c97a00936e26197220).
+ Container vlx-life-app  Recreate
+ Container vlx-life-app  Recreated
+ Container vlx-life-app  Starting
+ Container vlx-life-app  Started
+Waiting for the container to report healthy...
+Removed old image 127.0.0.1:5055/vlx-life/verifylens@sha256:2ac0e5c443e06a38ebd438eefb1ff480764c4eb6cbb7766bd22676f36831b12c
+Retention: kept 3 image(s), removed 1.
+Deployed c4f79ebebc0c5c34fe9d7fa74f90f0d2f11c405f (127.0.0.1:5055/vlx-life/verifylens@sha256:268092332acb5a3f024bf5ef9f49fefde9987a524208f9181c12adeba6bfe19e). Container is healthy.

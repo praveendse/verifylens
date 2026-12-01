@@ -1,0 +1,16 @@
+# Container test override (spec DEP-05): production hardening from
+# docker-compose.yml stays; only names, port, network, image and the test
+# secrets/backups differ so the test can run next to anything else.
+services:
+  app:
+    image: ${TEST_IMAGE:?}
+    container_name: verifylens-ci-app
+    ports: !override
+      - "127.0.0.1:${TEST_PORT:-18080}:8000"
+    environment:
+      FORWARDED_ALLOW_IPS: 127.0.0.1
+networks:
+  default:
+    ipam: !override
+      config:
+        - subnet: ${TEST_SUBNET:-172.31.240.0/24}

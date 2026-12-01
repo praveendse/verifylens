@@ -1,0 +1,72 @@
+{
+ "versions": 7,
+ "keep": [
+  {
+   "digest": "sha256:1b87182d6af053d5c3e5521a294b51e707061e56ce543a4be5c916ccf527c66e",
+   "reason": "newest successful",
+   "tags": [
+    "inputs-a07e0a0758f2a58d",
+    "deployed-run-105-1",
+    "sha-95905a6-run-105-1",
+    "deployed-run-110-1"
+   ]
+  },
+  {
+   "digest": "sha256:268092332acb5a3f024bf5ef9f49fefde9987a524208f9181c12adeba6bfe19e",
+   "reason": "successful #2",
+   "tags": [
+    "deployed-run-107-1",
+    "deployed-run-109-1",
+    "inputs-75b7d3d0965c1dd7",
+    "sha-c4f79eb-run-107-1"
+   ]
+  },
+  {
+   "digest": "sha256:c04ea3a199da34e62f692624dc9b648ba1755700dfc901a9994e88f71fa6e01f",
+   "reason": "successful #3",
+   "tags": [
+    "sha-df03e5f-run-108-1",
+    "deployed-run-108-1",
+    "inputs-200196861308db48"
+   ]
+  },
+  {
+   "digest": "sha256:5cc4e2f443b2b1c8aa790498149e6c2acdd7e6056662b5c97a00936e26197220",
+   "reason": "successful #4",
+   "tags": [
+    "deployed-run-106-1",
+    "sha-547d8a8-run-106-1",
+    "inputs-2404c3dda7e89d3d"
+   ]
+  },
+  {
+   "digest": "sha256:2ac0e5c443e06a38ebd438eefb1ff480764c4eb6cbb7766bd22676f36831b12c",
+   "reason": "successful #5",
+   "tags": [
+    "inputs-b9b61b406c188387",
+    "deployed-run-103-1",
+    "deployed-run-102-1",
+    "sha-211ac1a-run-102-1"
+   ]
+  },
+  {
+   "digest": "sha256:7e2fed9fc1e1cdb3066a4147a334f21f0c87f47b781c1e84bd3d3f355e250a84",
+   "reason": "protected (running or rollback)",
+   "tags": [
+    "inputs-73cf1ad3f193fe62",
+    "deployed-run-101-1",
+    "sha-fa9fd12-run-101-1"
+   ]
+  },
+  {
+   "digest": "sha256:56eba19422e32402885f12b0524f55d3d577fc5f439f67a7cc0ac45205beca01",
+   "reason": "not deployed, younger than 3.0 days",
+   "tags": [
+    "sha-broken-104"
+   ]
+  }
+ ],
+ "delete": [],
+ "protected_not_found": [],
+ "dry_run": true
+}

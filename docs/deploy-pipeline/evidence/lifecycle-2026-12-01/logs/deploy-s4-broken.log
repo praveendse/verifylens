@@ -1,0 +1,21 @@
+Deploying f5269bac680ea7217403d1b6e1c3e3ea27df5ab3 with 127.0.0.1:5055/vlx-life/verifylens@sha256:56eba19422e32402885f12b0524f55d3d577fc5f439f67a7cc0ac45205beca01 (currently 14395ca03dfa9f2ddb79e9387f771613352eefd4)
+
+WARNING! Your credentials are stored unencrypted in '/tmp/tmp.F50UcjW43d/config.json'.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/go/credential-store/
+
+127.0.0.1:5055/vlx-life/verifylens@sha256:56eba19422e32402885f12b0524f55d3d577fc5f439f67a7cc0ac45205beca01
+Image 127.0.0.1:5055/vlx-life/verifylens@sha256:56eba19422e32402885f12b0524f55d3d577fc5f439f67a7cc0ac45205beca01: revision 211ac1ac5d3c369d6762cb8e48c03594a65a5709, build broken-104
+Replacing the container (was sha256:2ac0e5c443e06a38ebd438eefb1ff480764c4eb6cbb7766bd22676f36831b12c).
+ Container vlx-life-app  Recreate
+ Container vlx-life-app  Recreated
+ Container vlx-life-app  Starting
+ Container vlx-life-app  Started
+Waiting for the container to report healthy...
+Container status: unhealthy
+::error::Deploy of f5269bac680ea7217403d1b6e1c3e3ea27df5ab3 (127.0.0.1:5055/vlx-life/verifylens@sha256:56eba19422e32402885f12b0524f55d3d577fc5f439f67a7cc0ac45205beca01) failed. Rolling back to 14395ca03dfa9f2ddb79e9387f771613352eefd4.
+ Container vlx-life-app  Recreate
+ Container vlx-life-app  Recreated
+ Container vlx-life-app  Starting
+ Container vlx-life-app  Started
+Previous version (sha256:2ac0e5c443e06a38ebd438eefb1ff480764c4eb6cbb7766bd22676f36831b12c) restored and healthy.

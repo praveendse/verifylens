@@ -1,13 +1,25 @@
-# Continuous deployment: every push to main runs the frontend and backend
-# checks, then deploys that exact commit to the Azure VM over SSH.
+# Continuous deployment, build once: every push to main runs the frontend and
+# backend checks, builds the image ONCE, tests it as a container, scans it,
+# publishes it to GHCR and deploys that exact image (by digest) to the Azure VM.
+# The VM never builds. Spec: docs/specs/deploy-pipeline.md
 # One-time setup (secrets, VM user): DEPLOY.md, "Automatic deploys".
 name: Deploy
 
 on:
   push:
     branches: [main]
-  workflow_dispatch: # "Run workflow" button: redeploy main by hand
+  workflow_dispatch:
+    inputs:
+      image_digest:
+        description: 'Redeploy (roll back to) a retained version: sha256:... Empty = build main.'
+        required: false
+        default: ''
+      force_rebuild:
+        description: 'Build even if an image with the same inputs exists this week'
+        type: boolean
+        default: false
 
+# Default for every job; jobs that need more ask for it themselves.
 permissions:
   contents: read
 
@@ -22,21 +34,131 @@ env:
 jobs:
   frontend:
     uses: ./.github/workflows/frontend.yml
-
   backend:
     uses: ./.github/workflows/backend.yml
 
-  deploy:
+  # Build (or reuse), test, scan and publish. The only job that can push images.
+  image:
     needs: [frontend, backend]
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      ref: ${{ steps.result.outputs.ref }}
+      digest: ${{ steps.result.outputs.digest }}
+      revision: ${{ steps.result.outputs.revision }}
+      build_id: ${{ steps.result.outputs.build_id }}
+    env:
+      REGISTRY_USER: ${{ github.actor }}
+      REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+      PY: python
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Registry login (temporary config)
+        run: |
+          echo "IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/verifylens" >> "$GITHUB_ENV"
+          install -m 700 -d "$RUNNER_TEMP/docker-config"
+          echo "DOCKER_CONFIG=$RUNNER_TEMP/docker-config" >> "$GITHUB_ENV"
+          printf '%s' "$REGISTRY_PASSWORD" |
+            docker --config "$RUNNER_TEMP/docker-config" login ghcr.io -u "$REGISTRY_USER" --password-stdin
+
+      - name: Use a retained version (manual rollback)
+        id: pick
+        if: inputs.image_digest != ''
+        env:
+          DIGEST: ${{ inputs.image_digest }}
+        run: |
+          [[ $DIGEST =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::image_digest must be sha256:<64 hex>"; exit 1; }
+          python deploy/ci/registry.py labels "$IMAGE_REPO@$DIGEST" > labels.json
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+
+      - name: Build (or reuse this week's verified image)
+        id: build
+        if: inputs.image_digest == ''
+        env:
+          REPO: ${{ env.IMAGE_REPO }}
+          GIT_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          GIT_REF: ${{ github.ref }}
+          FORCE_REBUILD: ${{ inputs.force_rebuild == true }}
+        run: deploy/ci/build.sh
+
+      - name: Container test (hardened runtime)
+        if: steps.build.outputs.reused == 'false'
+        env:
+          IMAGE: ${{ steps.build.outputs.image }}
+        run: |
+          python -m pip install --quiet httpx==0.28.1
+          deploy/ci/container-test.sh "$IMAGE" out/container-test
+
+      - name: Scan and vulnerability gate
+        if: steps.build.outputs.reused == 'false'
+        env:
+          IMAGE: ${{ steps.build.outputs.image }}
+        run: deploy/ci/scan.sh "$IMAGE" out/scan
+
+      - name: Publish the tested image
+        id: publish
+        if: steps.build.outputs.reused == 'false'
+        env:
+          IMAGE: ${{ steps.build.outputs.image }}
+          INPUTS_HASH: ${{ steps.build.outputs.inputs_hash }}
+        run: deploy/ci/publish.sh "$IMAGE" "$INPUTS_HASH"
+
+      - name: Package must be private
+        if: steps.build.outputs.reused == 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python deploy/ci/retention.py --backend ghcr --repo "$IMAGE_REPO" --only-check-private
+
+      - name: Result
+        id: result
+        env:
+          DIGEST: ${{ steps.pick.outputs.digest || steps.publish.outputs.digest || steps.build.outputs.reuse_digest }}
+        run: |
+          [[ $DIGEST =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no image digest"; exit 1; }
+          [[ -f labels.json ]] || python deploy/ci/registry.py labels "$IMAGE_REPO@$DIGEST" > labels.json
+          {
+            echo "digest=$DIGEST"
+            echo "ref=$IMAGE_REPO@$DIGEST"
+            echo "revision=$(jq -r '."org.opencontainers.image.revision" // ""' labels.json)"
+            echo "build_id=$(jq -r '."io.verifylens.ci.build-id" // ""' labels.json)"
+          } | tee -a "$GITHUB_OUTPUT"
+          echo "Deploying \`$IMAGE_REPO@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep test and scan reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Registry logout
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/docker-config"
+
+  # Pull and run the published image on the VM. Read-only registry access.
+  deploy:
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     # No environment URL: it equals the VM_HOST secret, so GitHub masks it
     # and only shows a warning.
     environment: production
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v5
-
       - name: Configure SSH
         env:
           SSH_KEY: ${{ secrets.VM_SSH_KEY }}
@@ -53,15 +175,49 @@ jobs:
           VM_HOST: ${{ secrets.VM_HOST }}
           VM_USER: ${{ secrets.VM_USER }}
           VM_APP_DIR: ${{ secrets.VM_APP_DIR }}
+          # This job's token: packages read, expires when the job ends. It goes to
+          # the VM on stdin (first two lines), never as an argument.
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_REF: ${{ needs.image.outputs.ref }}
+          REVISION: ${{ needs.image.outputs.revision }}
+          BUILD_ID: ${{ needs.image.outputs.build_id }}
         run: |
-          ssh -i ~/.ssh/deploy_key \
+          {
+            printf 'REGISTRY_USER=%q\nREGISTRY_TOKEN=%q\n' "$GITHUB_ACTOR" "$REGISTRY_TOKEN"
+            cat deploy/remote-deploy.sh
+          } | ssh -i ~/.ssh/deploy_key \
               -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
               "$VM_USER@$VM_HOST" \
-              "bash -s -- $(printf '%q ' "$GITHUB_SHA" "$VM_APP_DIR")" \
-              < deploy/remote-deploy.sh
+              "bash -s -- $(printf '%q ' "$GITHUB_SHA" "$VM_APP_DIR" "$IMAGE_REF" "$REVISION" "$BUILD_ID")"
 
       - name: Check the public site
         run: |
           curl --fail --silent --show-error --max-time 10 \
                --retry 6 --retry-delay 5 --retry-all-errors \
                "$APP_URL/api/v1/health"
+
+  # Mark the version as successful, then apply GHCR retention (keep 5 successful).
+  record:
+    needs: [image, deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      REGISTRY_USER: ${{ github.actor }}
+      REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      IMAGE_REF: ${{ needs.image.outputs.ref }}
+      DIGEST: ${{ needs.image.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Mark as successfully deployed
+        run: python3 deploy/ci/registry.py tag "$IMAGE_REF" "deployed-run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+      - name: Retention (keep the last 5 successful versions)
+        # Deleting with GITHUB_TOKEN is a GitHub public preview; a failure here
+        # must not hide that the deploy itself succeeded.
+        continue-on-error: true
+        run: |
+          python3 deploy/ci/retention.py --backend ghcr --repo "${IMAGE_REF%@*}" \
+            --keep 5 --grace-days 3 --protect "$DIGEST"

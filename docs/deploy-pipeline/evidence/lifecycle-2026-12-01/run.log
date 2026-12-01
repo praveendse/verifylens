@@ -1,0 +1,48 @@
+
+WARNING! Your credentials are stored unencrypted in '<scratch>/lifecycle/ci-docker-config/config.json'.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/go/credential-store/
+
+== V1: build, container test, scan, publish, first deploy
+[pass] build-v1 (DEP-02): tag sha-fa9fd12-run-101-1
+[pass] container-test (DEP-05): {"passed":true,"functional":{"passed":31,"failed":0},"after_replace":{"passed":28,"failed":0},"zombies":0,"exit_code":143,"stop_ms":357}
+[pass] scan-gate (DEP-06): gate exit 0, {"by_severity":{"CRITICAL":4,"HIGH":140,"MEDIUM":251,"LOW":191,"UNKNOWN":30},"fixable_by_severity":{"CRITICAL":0,"HIGH":0,"MEDIUM":10,"LOW":2,"UNKNOWN":0},"secrets":0,"exceptions_used":["CVE-2023-45853/zlib1g","CVE-2025-7458/libsqlite3-0","CVE-2026-58016/libglib2.0-0","CVE-2026-6653/libxml2"]}
+[pass] gate-blocks-without-exceptions (DEP-07): exit 1, 4 blocking findings
+[pass] labels (DEP-03): {"revision":"fa9fd12e3e10e2e02daa25ec63310021b4daf119","version":"sha-fa9fd12-run-101-1","created":"2026-12-01T01:28:39Z","run":"101","attempt":"1","inputs":"73cf1ad3f193fe62"}
+[pass] inputs-tag (DEP-04): inputs-73cf1ad3f193fe62 -> sha256:7e2fed9fc1e1cdb3066a4147a334f21f0c87f47b781c1e84bd3d3f355e250a84
+[pass] deploy-v1 (DEP-14): first deploy, exit 0
+[pass] seed-data (DEP-20): functional checks on v1 exit 0, backups 1
+[pass] no-build-on-vm (DEP-01): deploy log has no build step
+== V2: new version replaces v1
+[pass] deploy-v2 (DEP-17): exit 0, running v2, previous tag = v1
+[pass] data-after-v2 (DEP-20): functional checks (existing user, same DB) exit 0
+[pass] manual-compose (DEP-15): plain 'docker compose up -d' keeps the running container
+== S3: docs-only commit reuses the verified image, no restart
+[pass] reuse (DEP-04): reused=true digest=sha256:2ac0e5c443e0
+[pass] no-restart (DEP-16): exit 0, StartedAt unchanged, VM checkout at docs commit
+== S4: image that never turns healthy -> automatic rollback
+[pass] rollback (DEP-18): exit 1, running v2 again and healthy, VM checkout reset
+[pass] rollback-healthy (DEP-18): health after rollback
+[pass] data-after-rollback (DEP-20): functional checks exit 0
+== S5/S6: bad digest, wrong labels -> stop before touching the container
+[pass] bad-digest (DEP-14): exit 1, container untouched
+[pass] wrong-label (DEP-14): exit 1, container untouched
+== S7: four more versions -> VM keeps the last 3
+[pass] deploy-v6 (DEP-17): running v6
+[pass] vm-retention (DEP-22): local images: 268092332acb 5cc4e2f443b2 c04ea3a199da 
+[pass] vm-retention-scope (DEP-24): other images untouched (registry, httpd, trivy still present)
+== S8: manual rollback by digest (workflow_dispatch image_digest)
+[pass] rollback-local (DEP-19): to v5 (still on the VM), exit 0
+[pass] rollback-pull (DEP-19): to v3 (removed from the VM, pulled again with the token), exit 0
+[pass] data-after-all (DEP-20): functional checks exit 0, backups 1
+== S9: registry retention (keep 5 successful, 3-day grace)
+[pass] registry-protect (DEP-23): dry run with --protect v1 keeps v1
+[pass] registry-retention (DEP-21): deleted: inputs-73cf1ad3f193fe62; broken kept (grace)
+[pass] registry-grace (DEP-21): after 4 days the never-deployed image is deleted
+[pass] registry-left (DEP-21): 5 versions left (v2..v6)
+== S10: credentials
+[pass] token-not-logged (DEP-12): registry password absent from all logs
+[pass] temp-login-removed (DEP-11): temporary Docker configs left: 0
+[pass] home-config-untouched (DEP-11): $HOME/.docker/config.json unchanged
+== lifecycle: 32 passed, 0 failed
+exit=0

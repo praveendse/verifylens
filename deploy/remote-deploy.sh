@@ -1,24 +1,46 @@
 #!/usr/bin/env bash
 # Runs ON THE VM. Sent over SSH by .github/workflows/deploy.yml:
 #
-#   ssh vm 'bash -s -- <commit-sha> <app-dir>' < deploy/remote-deploy.sh
+#   { printf 'REGISTRY_USER=%q\nREGISTRY_TOKEN=%q\n' ...; cat deploy/remote-deploy.sh; } |
+#     ssh vm "bash -s -- <commit-sha> <app-dir> <image@digest> <revision> <build-id>"
 #
-# 1. Fast-forwards the checkout to <commit-sha>
-# 2. Rebuilds the image (a failed build leaves the running site untouched)
-# 3. Restarts the container and waits for its Docker health check
-# 4. If it never turns healthy, restores the previous code and image
+# The two variable lines arrive first on stdin, so the short-lived GITHUB_TOKEN is
+# never a command argument, an environment variable or a file (except Docker's
+# temporary login config, deleted on every exit). Spec: docs/specs/deploy-pipeline.md
+#
+# 1. Fast-forwards the checkout to <commit-sha> (compose file, this script)
+# 2. Pulls <image@digest> (never builds) and checks its revision and build-id labels
+# 3. Tags it verifylens:latest and updates the container (no restart if already running)
+# 4. Waits for Docker's health check; if it never turns healthy, restores the
+#    previous image and code
+# 5. Records the release; removes pulled images older than the last 3 successful ones
 set -Eeuo pipefail
 
-SHA="${1:?usage: remote-deploy.sh <commit-sha> <app-dir>}"
-APP_DIR="${2:?usage: remote-deploy.sh <commit-sha> <app-dir>}"
-CONTAINER=verifylens          # container_name in docker-compose.yml
-IMAGE=verifylens:latest       # image in docker-compose.yml
-PREVIOUS_IMAGE=verifylens:previous
-HEALTH_TIMEOUT_SECONDS=180
+REGISTRY_USER=${REGISTRY_USER:-}
+REGISTRY_TOKEN=${REGISTRY_TOKEN:-}
+SHA="${1:?usage: remote-deploy.sh <commit-sha> <app-dir> <image@digest> [revision] [build-id]}"
+APP_DIR="${2:?app dir}"
+TARGET="${3:?image@digest}"
+EXPECT_REVISION="${4:-}"
+EXPECT_BUILD="${5:-}"
+
+# Production defaults; the local lifecycle test overrides them (deploy/tests/lifecycle.sh).
+CONTAINER=${VERIFYLENS_CONTAINER:-verifylens}     # container_name in docker-compose.yml
+LOCAL_IMAGE=${VERIFYLENS_LOCAL_IMAGE:-verifylens} # image in docker-compose.yml (:latest)
+STATE_DIR=${VERIFYLENS_STATE_DIR:-$HOME/.local/state/verifylens}
+KEEP=${VERIFYLENS_KEEP:-3}
+HEALTH_TIMEOUT_SECONDS=${VERIFYLENS_HEALTH_TIMEOUT:-180}
+DEPLOY_ENV=${VERIFYLENS_DEPLOY_ENV:-/etc/verifylens/deploy.env}
+
+if [[ ! $TARGET =~ ^[a-z0-9.:_/-]+@sha256:[0-9a-f]{64}$ ]]; then
+  echo "::error::image must be <repository>@sha256:<digest>, got '${TARGET}'"
+  exit 1
+fi
+REGISTRY_REPO=${TARGET%@*}
+REGISTRY_HOST=${REGISTRY_REPO%%/*}
 
 # Same variables a manual deploy uses (BACKUP_DIR, SECRETS_PATH,
 # FORWARDED_ALLOW_IPS). Without this file, docker-compose.yml defaults apply.
-DEPLOY_ENV=/etc/verifylens/deploy.env
 if [[ -f $DEPLOY_ENV ]]; then
   set -a
   # shellcheck source=/dev/null
@@ -26,74 +48,135 @@ if [[ -f $DEPLOY_ENV ]]; then
   set +a
 fi
 
+# Temporary Docker login (DEP-11). Removed on every exit path.
+DOCKER_TMP=""
+drop_login() {
+  if [[ -n $DOCKER_TMP ]]; then
+    docker --config "$DOCKER_TMP" logout "$REGISTRY_HOST" >/dev/null 2>&1 || true
+    rm -rf "$DOCKER_TMP"
+    DOCKER_TMP=""
+  fi
+}
+trap drop_login EXIT
+
+# One deploy at a time on this machine (the workflow also serialises them).
+mkdir -p "$STATE_DIR" && chmod 700 "$STATE_DIR"
+exec 9>"$STATE_DIR/deploy.lock"
+flock -n 9 || { echo "::error::another deploy is running on this machine"; exit 1; }
+RELEASES=$STATE_DIR/releases.tsv
+
+image_id() { docker image inspect -f '{{.Id}}' "$1" 2>/dev/null || true; }
+running_id() { docker inspect -f '{{.Image}}' "$CONTAINER" 2>/dev/null || true; }
+
+wait_healthy() { # 0 when healthy and running <image id>
+  local want=$1 deadline=$((SECONDS + HEALTH_TIMEOUT_SECONDS)) status
+  while true; do
+    status=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$CONTAINER" 2>/dev/null || echo missing)
+    if [[ $status == healthy ]]; then
+      if [[ $(running_id) == "$want" ]]; then return 0; fi
+      echo "Container is healthy but runs $(running_id), not $want."
+      return 1
+    fi
+    if [[ $status == unhealthy ]] || ((SECONDS >= deadline)); then
+      echo "Container status: $status"
+      docker compose logs --tail 80 app || true
+      return 1
+    fi
+    sleep 5
+  done
+}
+
 cd "$APP_DIR"
 PREV_SHA=$(git rev-parse HEAD)
+PREV_ID=$(running_id)
 CONTAINER_REPLACED=0
 
 rollback() {
   trap - ERR
-  echo "::error::Deploy of ${SHA} failed. Rolling back to ${PREV_SHA}."
+  drop_login
+  echo "::error::Deploy of ${SHA} (${TARGET}) failed. Rolling back to ${PREV_SHA}."
   git reset --keep "$PREV_SHA" || echo "::warning::Could not reset git to ${PREV_SHA}"
-  if [[ $CONTAINER_REPLACED == 1 ]] && docker image inspect "$PREVIOUS_IMAGE" >/dev/null 2>&1; then
-    docker tag "$PREVIOUS_IMAGE" "$IMAGE"
-    docker compose up -d --no-build --force-recreate
-    echo "Previous version restarted."
+  if [[ $CONTAINER_REPLACED == 1 && -n $PREV_ID ]]; then
+    docker tag "$PREV_ID" "$LOCAL_IMAGE:latest"
+    docker compose up -d --no-build --force-recreate || true
+    if wait_healthy "$PREV_ID"; then
+      echo "Previous version ($PREV_ID) restored and healthy."
+    else
+      echo "::error::The previous version did not become healthy either. Manual action needed (DEPLOY.md)."
+    fi
   fi
   exit 1
 }
 trap rollback ERR
 
-echo "Deploying ${SHA} (currently ${PREV_SHA})"
+echo "Deploying ${SHA} with ${TARGET} (currently ${PREV_SHA})"
 git fetch --quiet origin main
 # --ff-only: refuses (instead of overwriting) if the VM checkout has diverged.
 git merge --ff-only --quiet "$SHA"
 
-# Remember the image the site is running right now, for rollback.
-RUNNING_IMAGE=$(docker inspect -f '{{.Image}}' "$CONTAINER" 2>/dev/null || true)
-if [[ -n $RUNNING_IMAGE ]]; then
-  docker tag "$RUNNING_IMAGE" "$PREVIOUS_IMAGE"
+# Pull by digest unless this exact image is already here (rollback, re-run).
+if [[ -z $(image_id "$TARGET") ]]; then
+  DOCKER_TMP=$(mktemp -d)
+  chmod 700 "$DOCKER_TMP"
+  if [[ -n $REGISTRY_TOKEN ]]; then
+    printf '%s' "$REGISTRY_TOKEN" |
+      docker --config "$DOCKER_TMP" login "$REGISTRY_HOST" -u "$REGISTRY_USER" --password-stdin >/dev/null
+  fi
+  docker --config "$DOCKER_TMP" pull --quiet "$TARGET"
+  drop_login
 fi
+unset REGISTRY_TOKEN
 
-# What is inside an image (layers + runtime config). Image IDs can't be compared:
-# every build gets a new ID even when its contents are byte-identical. Labels are
-# left out: the revision label changes with every commit.
-fingerprint() {
-  docker image inspect -f '{{json .RootFS.Layers}} {{json .Config.Env}} {{json .Config.Cmd}} {{json .Config.Entrypoint}} {{json .Config.User}} {{json .Config.WorkingDir}} {{json .Config.Healthcheck}} {{json .Config.ExposedPorts}}' "$1" | sha256sum | cut -c1-12
-}
+# The image must be the one CI built and tested (DEP-14).
+NEW_ID=$(image_id "$TARGET")
+revision=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$TARGET")
+build=$(docker image inspect -f '{{index .Config.Labels "io.verifylens.ci.build-id"}}' "$TARGET")
+if [[ -n $EXPECT_REVISION && $revision != "$EXPECT_REVISION" ]] || [[ -n $EXPECT_BUILD && $build != "$EXPECT_BUILD" ]]; then
+  echo "::error::label mismatch: revision '${revision}' build '${build}', expected '${EXPECT_REVISION}' '${EXPECT_BUILD}'"
+  false
+fi
+echo "Image ${TARGET}: revision ${revision}, build ${build}"
 
-# The commit goes into the image's org.opencontainers.image.revision label.
-VCS_REF="$SHA" docker compose build
-OLD_FP=$( [[ -n $RUNNING_IMAGE ]] && fingerprint "$RUNNING_IMAGE" || echo none)
-NEW_FP=$(fingerprint "$IMAGE")
+if [[ -n $PREV_ID ]]; then
+  docker tag "$PREV_ID" "$LOCAL_IMAGE:previous"
+fi
+docker tag "$TARGET" "$LOCAL_IMAGE:latest"
 CONTAINER_REPLACED=1
-if [[ $OLD_FP != "$NEW_FP" ]]; then
-  echo "Image contents changed (${OLD_FP} -> ${NEW_FP}): recreating container."
-  docker compose up -d --force-recreate
+if [[ $PREV_ID == "$NEW_ID" ]]; then
+  # Same image: `up` only applies docker-compose.yml changes (DEP-16).
+  echo "This image is already running: no restart needed."
 else
-  # No restart: point the tag back at the running image, otherwise Compose sees
-  # a new image ID and recreates the container anyway (measured: ~2 s outage).
-  # Still runs `up -d`, so docker-compose.yml changes are applied.
-  echo "Image contents unchanged (${NEW_FP}): no restart needed."
-  docker tag "$RUNNING_IMAGE" "$IMAGE"
-  docker compose up -d
+  echo "Replacing the container (was ${PREV_ID:-none})."
 fi
+docker compose up -d --no-build
 
 echo "Waiting for the container to report healthy..."
-deadline=$((SECONDS + HEALTH_TIMEOUT_SECONDS))
-while true; do
-  status=$(docker inspect -f '{{.State.Health.Status}}' "$CONTAINER" 2>/dev/null || echo missing)
-  case $status in
-    healthy) break ;;
-    unhealthy) echo "Container is unhealthy." ;;
-  esac
-  if [[ $status == unhealthy ]] || (( SECONDS >= deadline )); then
-    docker compose logs --tail 80 app || true
-    false # triggers rollback
-  fi
-  sleep 5
-done
+wait_healthy "$NEW_ID" || false
 
-# Each build leaves the old image behind untagged; keep the disk from filling.
-# Only this app's images (label set in the Dockerfile), never anything else on the host.
-docker image prune -f --filter "label=org.opencontainers.image.title=verifylens" >/dev/null
-echo "Deployed ${SHA}. Container is healthy."
+trap - ERR
+printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$TARGET" "$NEW_ID" "$SHA" "${build:-}" >>"$RELEASES"
+
+# Retention (DEP-22 to DEP-24): keep the images of the last $KEEP successful
+# deploys, the running image and the rollback image. Only images pulled from
+# $REGISTRY_REPO are candidates; nothing else on this machine is touched.
+declare -A keep=()
+keep[$NEW_ID]=1
+prev_tag_id=$(image_id "$LOCAL_IMAGE:previous")
+[[ -n $prev_tag_id ]] && keep[$prev_tag_id]=1
+declare -A seen=()
+n=0
+while IFS=$'\t' read -r _ _ id _ _; do
+  [[ -z $id || -n ${seen[$id]:-} ]] && continue
+  seen[$id]=1
+  keep[$id]=1
+  n=$((n + 1)); ((n >= KEEP)) && break
+done < <(tac "$RELEASES")
+removed=0
+while read -r ref id; do
+  [[ $ref == "$REGISTRY_REPO"@sha256:* ]] || continue
+  [[ -n ${keep[$id]:-} ]] && continue
+  if docker image rm "$ref" >/dev/null 2>&1; then removed=$((removed + 1)); echo "Removed old image $ref"; fi
+done < <(docker image ls --digests --no-trunc --format '{{.Repository}}@{{.Digest}} {{.ID}}' "$REGISTRY_REPO")
+echo "Retention: kept ${#keep[@]} image(s), removed ${removed}."
+
+echo "Deployed ${SHA} (${TARGET}). Container is healthy."
