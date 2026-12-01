@@ -59,19 +59,67 @@ Copy `/srv/verifylens-backups` to another machine too.
 
 | Task | Command |
 |---|---|
-| Update to new code | Automatic on every push to `main` (section 6). By hand: `git pull && docker compose up -d --build` |
+| Update to new code | Automatic on every push to `main` (section 6). By hand (emergency only, builds on the VM): `git pull && docker compose up -d --build` |
 | User forgot password | Admin: **User management → Edit existing account → Reset password** |
 | Only admin forgot password | `docker compose exec app python -m scripts.reset_password --username admin` |
 | Rotate login secret | Replace `/etc/verifylens/jwt_secret_key`, `docker compose restart app` (everyone is logged out) |
 
 ## 6. Automatic deploys (GitHub Actions)
 
-Every push to `main` runs the frontend and backend checks, then
-[.github/workflows/deploy.yml](.github/workflows/deploy.yml) SSHes into the VM
-and runs [deploy/remote-deploy.sh](deploy/remote-deploy.sh): fast-forward to
-that commit, rebuild, restart, wait for "healthy". A failed build leaves the
-old container running. A container that never turns healthy is rolled back to
-the previous code and image. Redeploy by hand: **Actions → Deploy → Run workflow**.
+Build once, deploy that image ([spec](docs/specs/deploy-pipeline.md)). Every push to
+`main` runs [.github/workflows/deploy.yml](.github/workflows/deploy.yml):
+
+1. Frontend and backend checks.
+2. **image** job: builds the image on GitHub, runs it as a hardened container
+   and checks it, scans it (Trivy, gate below), then pushes it to
+   `ghcr.io/<owner>/verifylens` (private) with a unique tag
+   `sha-<commit>-run-<run id>-<attempt>`. Commits that don't change the image
+   (same `Dockerfile`, `.dockerignore`, `backend/`, `frontend/`) in the same week
+   reuse the image already verified, so the site is not restarted.
+3. **deploy** job: SSHes into the VM and runs
+   [deploy/remote-deploy.sh](deploy/remote-deploy.sh): fast-forward the checkout,
+   pull `ghcr.io/<owner>/verifylens@sha256:<digest>` (the VM never builds), check
+   its commit and build labels, tag it `verifylens:latest`, update the container,
+   wait for "healthy". The job's short-lived token goes to the VM on stdin, is
+   used once for `docker login` into a temporary folder, and is deleted.
+4. **record** job: tags the image `deployed-run-<run id>-<attempt>` and deletes
+   old versions in GHCR (keeps the last 5 successful ones).
+
+A failed build, test, scan or pull leaves the running site untouched. A
+container that never turns healthy is rolled back to the previous image and code.
+
+### Versions and rollback
+
+| What | Where |
+|---|---|
+| Which version runs | `docker inspect verifylens -f '{{.Image}}'`, and `~/.local/state/verifylens/releases.tsv` (time, image digest, image id, commit, build) |
+| Versions on the VM | images of the last 3 successful deploys (older pulled images are removed after each deploy) |
+| Versions in GHCR | last 5 successful deploys (GitHub → Packages → verifylens) |
+| Roll back (normal) | **Actions → Deploy → Run workflow**, `image_digest` = `sha256:...` from `releases.tsv` or the package page. Nothing is built. |
+| Roll back (GitHub down) | on the VM: `docker tag verifylens:previous verifylens:latest && docker compose up -d` |
+
+### Vulnerability gate
+
+The image job fails on any CRITICAL vulnerability that is not listed with an
+unexpired entry in [security/vulnerability-exceptions.toml](security/vulnerability-exceptions.toml),
+and on any secret found in the image. Entries need a reason, an owner and an
+expiry date at most 90 days after creation. When one expires, deploys stop until
+someone reviews it. Fixable HIGH findings are warnings. The full report (all
+severities), the SBOM and the container test results are kept as workflow artifacts.
+
+### First run after switching to GHCR (checklist)
+
+1. After the first successful run: GitHub → your profile → **Packages → verifylens**
+   must show **Private**, linked to this repository (the workflow also fails if it is public).
+2. On the VM: `cat ~/.local/state/verifylens/releases.tsv` shows the deployed digest;
+   `docker inspect verifylens -f '{{.Image}}'` matches it.
+3. Check the **record** job: if deleting old versions fails with 403, GitHub's
+   token-based delete (public preview) is not available; keep deleting by hand on
+   the package page, or add a fine-grained token with `delete:packages`.
+4. Old images built on the VM before this change are not removed automatically:
+   `docker image ls verifylens`, then `docker image rm <id>` for ones not in use.
+   Never use `docker system prune` on the VM.
+5. Redeploy by hand: **Actions → Deploy → Run workflow** (empty `image_digest`).
 
 ### One-time setup
 

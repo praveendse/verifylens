@@ -1,0 +1,3 @@
+Deploying 14395ca03dfa9f2ddb79e9387f771613352eefd4 with 127.0.0.1:5055/vlx-life/verifylens@sha256:2ac0e5c443e06a38ebd438eefb1ff480764c4eb6cbb7766bd22676f36831b12c (currently 14395ca03dfa9f2ddb79e9387f771613352eefd4)
+::error::label mismatch: revision '211ac1ac5d3c369d6762cb8e48c03594a65a5709' build '211ac1a-run-102-1', expected '211ac1ac5d3c369d6762cb8e48c03594a65a5709' 'wrong-build-id'
+::error::Deploy of 14395ca03dfa9f2ddb79e9387f771613352eefd4 (127.0.0.1:5055/vlx-life/verifylens@sha256:2ac0e5c443e06a38ebd438eefb1ff480764c4eb6cbb7766bd22676f36831b12c) failed. Rolling back to 14395ca03dfa9f2ddb79e9387f771613352eefd4.

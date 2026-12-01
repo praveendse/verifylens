@@ -1,0 +1,10 @@
+Deploying 14395ca03dfa9f2ddb79e9387f771613352eefd4 with 127.0.0.1:5055/vlx-life/verifylens@sha256:268092332acb5a3f024bf5ef9f49fefde9987a524208f9181c12adeba6bfe19e (currently df03e5fe3a7b9cf0591a7e21789d079029389de5)
+Image 127.0.0.1:5055/vlx-life/verifylens@sha256:268092332acb5a3f024bf5ef9f49fefde9987a524208f9181c12adeba6bfe19e: revision c4f79ebebc0c5c34fe9d7fa74f90f0d2f11c405f, build c4f79eb-run-107-1
+Replacing the container (was sha256:c04ea3a199da34e62f692624dc9b648ba1755700dfc901a9994e88f71fa6e01f).
+ Container vlx-life-app  Recreate
+ Container vlx-life-app  Recreated
+ Container vlx-life-app  Starting
+ Container vlx-life-app  Started
+Waiting for the container to report healthy...
+Retention: kept 3 image(s), removed 0.
+Deployed 14395ca03dfa9f2ddb79e9387f771613352eefd4 (127.0.0.1:5055/vlx-life/verifylens@sha256:268092332acb5a3f024bf5ef9f49fefde9987a524208f9181c12adeba6bfe19e). Container is healthy.

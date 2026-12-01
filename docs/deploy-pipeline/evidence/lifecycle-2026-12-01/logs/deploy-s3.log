@@ -1,0 +1,7 @@
+Deploying 14395ca03dfa9f2ddb79e9387f771613352eefd4 with 127.0.0.1:5055/vlx-life/verifylens@sha256:2ac0e5c443e06a38ebd438eefb1ff480764c4eb6cbb7766bd22676f36831b12c (currently 211ac1ac5d3c369d6762cb8e48c03594a65a5709)
+Image 127.0.0.1:5055/vlx-life/verifylens@sha256:2ac0e5c443e06a38ebd438eefb1ff480764c4eb6cbb7766bd22676f36831b12c: revision 211ac1ac5d3c369d6762cb8e48c03594a65a5709, build 211ac1a-run-102-1
+This image is already running: no restart needed.
+ Container vlx-life-app  Running
+Waiting for the container to report healthy...
+Retention: kept 2 image(s), removed 0.
+Deployed 14395ca03dfa9f2ddb79e9387f771613352eefd4 (127.0.0.1:5055/vlx-life/verifylens@sha256:2ac0e5c443e06a38ebd438eefb1ff480764c4eb6cbb7766bd22676f36831b12c). Container is healthy.

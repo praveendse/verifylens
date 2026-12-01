@@ -7,7 +7,7 @@ services:
     build:
       context: .
       args:
-        VCS_REF: "${VCS_REF:-unknown}"   # commit, set by deploy/remote-deploy.sh
+        VCS_REF: "${VCS_REF:-unknown}"   # commit; CI builds set it (deploy/ci/build.sh)
     image: verifylens:latest
     # Fixed name on purpose: Compose then refuses to start a second copy
     # (SQLite single writer, in-memory rate limits). The deploy script uses it.

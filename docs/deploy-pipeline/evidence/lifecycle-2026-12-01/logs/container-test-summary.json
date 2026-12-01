@@ -1,0 +1,20 @@
+{
+  "image": "127.0.0.1:5055/vlx-life/verifylens:sha-fa9fd12-run-101-1",
+  "passed": true,
+  "functional": {
+    "passed": 31,
+    "failed": 0
+  },
+  "after_replace": {
+    "passed": 28,
+    "failed": 0
+  },
+  "inside_failures": [],
+  "zombies": 0,
+  "root_can_write": "",
+  "records": 1,
+  "backups_before": 1,
+  "backups_after": 1,
+  "stop_ms": 357,
+  "exit_code": 143
+}

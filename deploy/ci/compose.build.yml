@@ -1,0 +1,16 @@
+# CI build override (spec DEP-02, DEP-03): the image name is the unique build tag
+# and the OCI labels carry the build metadata. Used by deploy/ci/build.sh only.
+services:
+  app:
+    image: ${BUILD_IMAGE:?BUILD_IMAGE is set by build.sh}
+    build:
+      args:
+        VCS_REF: ${GIT_SHA:?}
+      labels:
+        org.opencontainers.image.version: ${BUILD_TAG:?}
+        org.opencontainers.image.created: ${BUILD_CREATED:?}
+        io.verifylens.ci.run-id: ${RUN_ID:?}
+        io.verifylens.ci.run-attempt: ${RUN_ATTEMPT:?}
+        io.verifylens.ci.build-id: ${BUILD_ID:?}
+        io.verifylens.ci.ref: ${GIT_REF:-unknown}
+        io.verifylens.ci.inputs: ${INPUTS_HASH:?}

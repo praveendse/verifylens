@@ -1,0 +1,32 @@
+{"id":"build-v1","req":"DEP-02","status":"pass","detail":"tag sha-fa9fd12-run-101-1"}
+{"id":"container-test","req":"DEP-05","status":"pass","detail":"{\"passed\":true,\"functional\":{\"passed\":31,\"failed\":0},\"after_replace\":{\"passed\":28,\"failed\":0},\"zombies\":0,\"exit_code\":143,\"stop_ms\":357}"}
+{"id":"scan-gate","req":"DEP-06","status":"pass","detail":"gate exit 0, {\"by_severity\":{\"CRITICAL\":4,\"HIGH\":140,\"MEDIUM\":251,\"LOW\":191,\"UNKNOWN\":30},\"fixable_by_severity\":{\"CRITICAL\":0,\"HIGH\":0,\"MEDIUM\":10,\"LOW\":2,\"UNKNOWN\":0},\"secrets\":0,\"exceptions_used\":[\"CVE-2023-45853/zlib1g\",\"CVE-2025-7458/libsqlite3-0\",\"CVE-2026-58016/libglib2.0-0\",\"CVE-2026-6653/libxml2\"]}"}
+{"id":"gate-blocks-without-exceptions","req":"DEP-07","status":"pass","detail":"exit 1, 4 blocking findings"}
+{"id":"labels","req":"DEP-03","status":"pass","detail":"{\"revision\":\"fa9fd12e3e10e2e02daa25ec63310021b4daf119\",\"version\":\"sha-fa9fd12-run-101-1\",\"created\":\"2026-12-01T01:28:39Z\",\"run\":\"101\",\"attempt\":\"1\",\"inputs\":\"73cf1ad3f193fe62\"}"}
+{"id":"inputs-tag","req":"DEP-04","status":"pass","detail":"inputs-73cf1ad3f193fe62 -> sha256:7e2fed9fc1e1cdb3066a4147a334f21f0c87f47b781c1e84bd3d3f355e250a84"}
+{"id":"deploy-v1","req":"DEP-14","status":"pass","detail":"first deploy, exit 0"}
+{"id":"seed-data","req":"DEP-20","status":"pass","detail":"functional checks on v1 exit 0, backups 1"}
+{"id":"no-build-on-vm","req":"DEP-01","status":"pass","detail":"deploy log has no build step"}
+{"id":"deploy-v2","req":"DEP-17","status":"pass","detail":"exit 0, running v2, previous tag = v1"}
+{"id":"data-after-v2","req":"DEP-20","status":"pass","detail":"functional checks (existing user, same DB) exit 0"}
+{"id":"manual-compose","req":"DEP-15","status":"pass","detail":"plain 'docker compose up -d' keeps the running container"}
+{"id":"reuse","req":"DEP-04","status":"pass","detail":"reused=true digest=sha256:2ac0e5c443e0"}
+{"id":"no-restart","req":"DEP-16","status":"pass","detail":"exit 0, StartedAt unchanged, VM checkout at docs commit"}
+{"id":"rollback","req":"DEP-18","status":"pass","detail":"exit 1, running v2 again and healthy, VM checkout reset"}
+{"id":"rollback-healthy","req":"DEP-18","status":"pass","detail":"health after rollback"}
+{"id":"data-after-rollback","req":"DEP-20","status":"pass","detail":"functional checks exit 0"}
+{"id":"bad-digest","req":"DEP-14","status":"pass","detail":"exit 1, container untouched"}
+{"id":"wrong-label","req":"DEP-14","status":"pass","detail":"exit 1, container untouched"}
+{"id":"deploy-v6","req":"DEP-17","status":"pass","detail":"running v6"}
+{"id":"vm-retention","req":"DEP-22","status":"pass","detail":"local images: 268092332acb 5cc4e2f443b2 c04ea3a199da "}
+{"id":"vm-retention-scope","req":"DEP-24","status":"pass","detail":"other images untouched (registry, httpd, trivy still present)"}
+{"id":"rollback-local","req":"DEP-19","status":"pass","detail":"to v5 (still on the VM), exit 0"}
+{"id":"rollback-pull","req":"DEP-19","status":"pass","detail":"to v3 (removed from the VM, pulled again with the token), exit 0"}
+{"id":"data-after-all","req":"DEP-20","status":"pass","detail":"functional checks exit 0, backups 1"}
+{"id":"registry-protect","req":"DEP-23","status":"pass","detail":"dry run with --protect v1 keeps v1"}
+{"id":"registry-retention","req":"DEP-21","status":"pass","detail":"deleted: inputs-73cf1ad3f193fe62; broken kept (grace)"}
+{"id":"registry-grace","req":"DEP-21","status":"pass","detail":"after 4 days the never-deployed image is deleted"}
+{"id":"registry-left","req":"DEP-21","status":"pass","detail":"5 versions left (v2..v6)"}
+{"id":"token-not-logged","req":"DEP-12","status":"pass","detail":"registry password absent from all logs"}
+{"id":"temp-login-removed","req":"DEP-11","status":"pass","detail":"temporary Docker configs left: 0"}
+{"id":"home-config-untouched","req":"DEP-11","status":"pass","detail":"$HOME/.docker/config.json unchanged"}

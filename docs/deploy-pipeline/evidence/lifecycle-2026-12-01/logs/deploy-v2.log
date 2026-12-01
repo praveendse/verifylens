@@ -1,0 +1,16 @@
+Deploying 211ac1ac5d3c369d6762cb8e48c03594a65a5709 with 127.0.0.1:5055/vlx-life/verifylens@sha256:2ac0e5c443e06a38ebd438eefb1ff480764c4eb6cbb7766bd22676f36831b12c (currently fa9fd12e3e10e2e02daa25ec63310021b4daf119)
+
+WARNING! Your credentials are stored unencrypted in '/tmp/tmp.JDyrlsUt3I/config.json'.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/go/credential-store/
+
+127.0.0.1:5055/vlx-life/verifylens@sha256:2ac0e5c443e06a38ebd438eefb1ff480764c4eb6cbb7766bd22676f36831b12c
+Image 127.0.0.1:5055/vlx-life/verifylens@sha256:2ac0e5c443e06a38ebd438eefb1ff480764c4eb6cbb7766bd22676f36831b12c: revision 211ac1ac5d3c369d6762cb8e48c03594a65a5709, build 211ac1a-run-102-1
+Replacing the container (was sha256:7e2fed9fc1e1cdb3066a4147a334f21f0c87f47b781c1e84bd3d3f355e250a84).
+ Container vlx-life-app  Recreate
+ Container vlx-life-app  Recreated
+ Container vlx-life-app  Starting
+ Container vlx-life-app  Started
+Waiting for the container to report healthy...
+Retention: kept 2 image(s), removed 0.
+Deployed 211ac1ac5d3c369d6762cb8e48c03594a65a5709 (127.0.0.1:5055/vlx-life/verifylens@sha256:2ac0e5c443e06a38ebd438eefb1ff480764c4eb6cbb7766bd22676f36831b12c). Container is healthy.
