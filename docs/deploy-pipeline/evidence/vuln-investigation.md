@@ -48,7 +48,7 @@ remove pip from the venv after installing, or upgrade it in the build.
 | CVE-2026-6653 | libxml2 | fix_deferred | only libLLVM-15 links it; lxml not installed |
 | CVE-2023-45853 | zlib1g | will_not_fix | `libz.so.1` does not contain the MiniZip function |
 
-Owner of these exceptions: **not assigned yet** (placeholder in the file).
+Owner of these exceptions: praveendse (assigned 2026-12-01).
 
 ## Why weekly rebuilds matter now
 With `apt-get upgrade`, a rebuild picks up new Debian fixes without a

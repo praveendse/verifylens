@@ -120,7 +120,7 @@ on the VM, a staging environment, blue-green deploys, moving off Debian 12.
   GitHub-hosted runners.
 
 ## Open questions
-1. Owner for the 4 CRITICAL exceptions (placeholder until assigned).
+1. ~~Owner for the 4 CRITICAL exceptions~~ Resolved 2026-12-01: praveendse.
 2. If GHCR rejects deletion with `GITHUB_TOKEN`, use a fine-grained PAT stored
    as a secret, or keep cleanup manual?
 3. Debian 12 is now `oldstable`. When to move the base to Debian 13?

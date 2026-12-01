@@ -62,7 +62,7 @@ directories). The check was verified both ways (0 normally, 1 with a planted fil
 | GHCR "currently free" may change (1 month notice promised) | cost | keep-5 retention; ~400 MB per version compressed, shared layers |
 | Docs conflict on default visibility | private image could become public | DEP-13 check fails the run if not private |
 | Token delete is a preview feature | old versions pile up | step is continue-on-error with a visible error; manual delete or fine-grained PAT (open question 2) |
-| Exception owner is a placeholder | no one reviews at expiry (2027-01-15) | assign before merge (open question 1); expiry blocks deploys, so it cannot be forgotten silently |
+| Exceptions expire 2027-01-15 (owner: praveendse) | deploys stop on expiry until reviewed | reminder ~2027-01-08; expiry blocks deploys, so it cannot be forgotten silently |
 | New unfixed CRITICAL published for a Debian package | deploys blocked until an exception is added | intended (user requirement); documented in DEPLOY.md |
 | Container test needs live Wikipedia (and makes one failing Gemini call with a dummy key) | Wikipedia outage blocks deploys | re-run; rollback path needs no test of a new image |
 | Inputs hash uses git trees, not the build context after `.dockerignore` | test-only backend changes also rebuild | conservative (extra rebuild, never a stale image) |
