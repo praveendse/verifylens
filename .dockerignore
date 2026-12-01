@@ -30,3 +30,6 @@ docs/
 Dockerfile
 docker-compose.yml
 DEPLOY.md
+
+# Docker experiment harness (results, dummy secrets): never part of the image
+experiments/
