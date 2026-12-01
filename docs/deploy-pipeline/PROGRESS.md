@@ -42,18 +42,18 @@ directories). The check was verified both ways (0 normally, 1 with a planted fil
 
 ## Must be verified on GitHub Actions (cannot be tested locally)
 
-| # | What | Requirement | How to check on the first run |
-|---|---|---|---|
-| G1 | `GITHUB_TOKEN` can push to and read from GHCR (Bearer token flow) | DEP-09, 14 | image job "Publish" and "Result" steps succeed |
-| G2 | Package is created private and linked to the repo | DEP-13 | "Package must be private" step; package page |
-| G3 | Deploy job token (`packages: read`) can pull the private image on the VM | DEP-11 | deploy log "Image ... revision ..." line |
-| G4 | Token-based version delete works (GitHub public preview; REST page says classic PAT) | DEP-21 | record job retention step (continue-on-error) |
-| G5 | `/users/{owner}/packages/...` lists a private user-owned package with `GITHUB_TOKEN` | DEP-21 | record job retention output |
-| G6 | GitHub runner pushes a single-platform manifest (or index) and `registry.py labels` reads it | DEP-03 | image job "Result" step |
-| G7 | Compose v5.8.0 on the VM accepts `up -d --no-build` with these files | DEP-15 | deploy log; `docker compose config -q` on the VM beforehand |
-| G8 | `flock` and `tac` exist on the VM (Ubuntu 24.04 coreutils/util-linux: expected) | DEP-22 | deploy log |
-| G9 | Container test on the runner: Chromium, Wikipedia reachable | DEP-05 | image job "Container test" |
-| G10 | Manual rollback via **Run workflow** with `image_digest` | DEP-19 | run once after the first deploy |
+| # | What | Requirement | How to check on the first run | Result (run 46576295742, 2026-12-01) |
+|---|---|---|---|---|
+| G1 | `GITHUB_TOKEN` can push to and read from GHCR (Bearer token flow) | DEP-09, 14 | image job "Publish" and "Result" steps succeed | verified: pushed, tagged, labels read |
+| G2 | Package is created private and linked to the repo | DEP-13 | "Package must be private" step; package page | verified the check: package was created **public**; run stopped before deploy; set to private by hand; anonymous pull now 401 |
+| G3 | Deploy job token (`packages: read`) can pull the private image on the VM | DEP-11 | deploy log "Image ... revision ..." line | verified: VM pulled the private image by digest |
+| G4 | Token-based version delete works (GitHub public preview; REST page says classic PAT) | DEP-21 | record job retention step (continue-on-error) | **not yet exercised** (only 1 version exists) |
+| G5 | `/users/{owner}/packages/...` lists a private user-owned package with `GITHUB_TOKEN` | DEP-21 | record job retention output | verified: listed 1 version with its tags |
+| G6 | GitHub runner pushes a single-platform manifest (or index) and `registry.py labels` reads it | DEP-03 | image job "Result" step | verified: revision and build-id labels read |
+| G7 | Compose v5.8.0 on the VM accepts `up -d --no-build` with these files | DEP-15 | deploy log; `docker compose config -q` on the VM beforehand | verified: deploy succeeded with Compose v5.8.0 |
+| G8 | `flock` and `tac` exist on the VM (Ubuntu 24.04 coreutils/util-linux: expected) | DEP-22 | deploy log | verified: deploy ran (lock, release log) |
+| G9 | Container test on the runner: Chromium, Wikipedia reachable | DEP-05 | image job "Container test" | verified: container test passed on the runner |
+| G10 | Manual rollback via **Run workflow** with `image_digest` | DEP-19 | run once after the first deploy | **not yet exercised** (needs a second version) |
 
 ## Risks and assumptions
 
@@ -73,7 +73,18 @@ directories). The check was verified both ways (0 normally, 1 with a planted fil
 | Debian 12 is `oldstable` | fewer fixes over time | open question 3 |
 | The workflow and both PRs are unreviewed | | review before merge; merge hardening PR first |
 
+## First run on GitHub (2026-12-01)
+Run [46576295742](https://github.com/praveendse/verifylens/actions/runs/46576295742):
+- Attempt 1: tests, build, container test, scan and publish passed; "Package must be private"
+  failed (`package visibility: public`), deploy skipped, site untouched. Package set to private
+  on GitHub; anonymous token request refused and manifest read returned HTTP 401.
+- Attempt 2 (re-run failed jobs): image reused (no rebuild), deployed
+  `ghcr.io/praveendse/verifylens@sha256:f9cebb4f…` (revision `f75bb5a`, build
+  `f75bb5a-run-46576295742-1`), container healthy, marker `deployed-run-46576295742-2`,
+  retention: 1 version, nothing deleted. Public health check 200. No token in the logs.
+
 ## Log
 - 2026-12-01: branch `ci/ghcr-pipeline` created from `harden/docker-container`.
 - 2026-12-01: fixable HIGH fixed on the hardening branch (`4f8beff`), pipeline branch rebased.
 - 2026-12-01: implementation, unit tests (29), lifecycle 32/32.
+- 2026-12-01: merged (#17); first GitHub run verified G1-G3, G5-G9. G4 and G10 pending.

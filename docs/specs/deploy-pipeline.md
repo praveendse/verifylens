@@ -39,7 +39,7 @@ A manual `docker compose up -d --build` on the VM keeps working.
 | ID | Requirement | Status / tests |
 |---|---|---|
 | **Build and identity** | | |
-| DEP-01 | The image is built only in GitHub Actions, after the frontend and backend checks pass. The VM never builds during an automatic deploy. | Not verified (needs Actions run). Local: `lifecycle.sh` deploys without building |
+| DEP-01 | The image is built only in GitHub Actions, after the frontend and backend checks pass. The VM never builds during an automatic deploy. | Verified on GitHub (run 46576295742). Local: `lifecycle.sh` |
 | DEP-02 | Every build gets a unique tag `sha-<sha7>-run-<run_id>-<run_attempt>`. A re-run of the same workflow gets a new tag. | Tested (local): `lifecycle.sh` check `build-v1` |
 | DEP-03 | OCI labels hold the full commit SHA (`revision`), build time (`created`), the tag (`version`), source, title, plus `io.verifylens.ci.run-id`, `run-attempt`, `ref` and `inputs`. | Tested (local): `lifecycle.sh` label check |
 | DEP-04 | If an image with the same inputs hash already exists in the registry, it is reused (no build, no restart). `force_rebuild` on a manual run skips reuse. The ISO week in the hash forces at least one rebuild a week, so Debian security updates (`apt-get upgrade`) arrive. | Tested (local): `lifecycle.sh` checks `inputs-tag`, `reuse`. Weekly rebuild: by construction (ISO week in the hash), not tested |
@@ -50,10 +50,10 @@ A manual `docker compose up -d --build` on the VM keeps working.
 | DEP-08 | Exceptions live in `security/vulnerability-exceptions.toml`. Each needs: CVE id, package, reason, owner, created and expires dates. Maximum lifetime 90 days. Exceptions that no longer match anything are reported as stale. | Tested: `test_vuln_gate.py` |
 | DEP-09 | The pushed image is the tested image: it is pushed after the checks from the same local image, and the digest comes from the push. Nothing is rebuilt after the checks. | Tested (local): `lifecycle.sh` (labels and digest checked on the "VM") |
 | **Credentials** | | |
-| DEP-10 | Only the publishing and cleanup jobs get `packages: write`. The deploy job gets `packages: read`. Every other job has `contents: read` only. | Review (`deploy.yml`); Not verified on GitHub |
+| DEP-10 | Only the publishing and cleanup jobs get `packages: write`. The deploy job gets `packages: read`. Every other job has `contents: read` only. | Review (`deploy.yml`); runs on GitHub with these permissions (run 46576295742) |
 | DEP-11 | The deploy job passes its short-lived `GITHUB_TOKEN` to the VM over the SSH session's stdin, never as a command argument or environment variable of `ssh`. The VM logs in with `--password-stdin` into a temporary `DOCKER_CONFIG` directory (mode 700) that is deleted on every exit path. | Tested (local): `lifecycle.sh` (token absent from logs, temp config removed) |
 | DEP-12 | No step prints the token. `set -x` is never used in scripts that hold it. | Tested (local): log grep in `lifecycle.sh` |
-| DEP-13 | The GHCR package is private. The workflow checks the package visibility after publishing and fails if it is public. | Not verified (needs Actions run) |
+| DEP-13 | The GHCR package is private. The workflow checks the package visibility after publishing and fails if it is public. | Verified on GitHub: caught the public package on the first run (run 46576295742) |
 | **Deploy** | | |
 | DEP-14 | The VM pulls `ghcr.io/<owner>/verifylens@<digest>`, then checks that the pulled image carries the expected `revision` and build ID labels before using it. A mismatch or failed pull stops the deploy before the running container is touched. | Tested (local): `lifecycle.sh` bad-digest and wrong-label cases |
 | DEP-15 | The pulled image is tagged `verifylens:latest` locally, so `docker-compose.yml` and manual commands (`docker compose up -d`, `restart`) keep working unchanged. | Tested (local) |
@@ -61,10 +61,10 @@ A manual `docker compose up -d --build` on the VM keeps working.
 | DEP-17 | After `up`, the deploy waits for Docker's health check (180 s) and checks that the container runs the target image. | Tested (local) |
 | **Rollback** | | |
 | DEP-18 | If the new container does not become healthy, the script restores the image that was running before, waits until it is healthy again, and exits non-zero. Git is reset to the previous commit. | Tested (local): `lifecycle.sh` broken-image case |
-| DEP-19 | A manual run (`workflow_dispatch`) with `image_digest` redeploys any retained version without building. | Tested (local): `lifecycle.sh` rollback-by-digest case; Not verified on GitHub |
+| DEP-19 | A manual run (`workflow_dispatch`) with `image_digest` redeploys any retained version without building. | Tested (local): `lifecycle.sh` rollback-by-digest case; not yet run on GitHub |
 | DEP-20 | Data in `verifylens-data` and `/backups` survives every deploy and rollback. | Tested (local): record count checked after each step |
 | **Retention** | | |
-| DEP-21 | GHCR keeps the 5 most recent successful versions. Versions that never deployed successfully are deleted after 3 days. | Tested: `test_retention.py`; Not verified on GHCR |
+| DEP-21 | GHCR keeps the 5 most recent successful versions. Versions that never deployed successfully are deleted after 3 days. | Tested: `test_retention.py`; GHCR listing verified, deletion not yet exercised |
 | DEP-22 | The VM keeps the images of the last 3 successful deploys and deletes older pulled images. | Tested (local): `lifecycle.sh` retention case |
 | DEP-23 | Never deleted, on either side: the image of the running container, the rollback image, the newest successful version. Cleanup refuses to run if its plan would leave no successful version. | Tested: `test_retention.py`, `lifecycle.sh` |
 | DEP-24 | VM cleanup only removes images pulled from the configured registry repository (`ghcr.io/<owner>/verifylens`). It never runs `docker system prune`, `image prune` or `builder prune`. | Tested (local) |
