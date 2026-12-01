@@ -137,7 +137,9 @@ if [[ -n $EXPECT_REVISION && $revision != "$EXPECT_REVISION" ]] || [[ -n $EXPECT
 fi
 echo "Image ${TARGET}: revision ${revision}, build ${build}"
 
-if [[ -n $PREV_ID ]]; then
+# Only when the image changes: a same-image deploy must not overwrite the real
+# previous version (the offline fallback in DEPLOY.md).
+if [[ -n $PREV_ID && $PREV_ID != "$NEW_ID" ]]; then
   docker tag "$PREV_ID" "$LOCAL_IMAGE:previous"
 fi
 docker tag "$TARGET" "$LOCAL_IMAGE:latest"

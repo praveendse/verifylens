@@ -198,6 +198,8 @@ deploy s3 "$SHA3" "$D2" && rc=0 || rc=$?
 check no-restart DEP-16 "exit $rc, StartedAt unchanged, VM checkout at docs commit" \
   test "$rc" = 0 -a "$(started)" = "$before" -a "$(git -C "$WORK/vm" rev-parse HEAD)" = "$SHA3"
 mark "$D2" 103
+check previous-kept DEP-18 "a no-restart deploy keeps verifylens:previous on v1" \
+  test "$(docker image inspect -f '{{.Id}}' "$NAME/verifylens:previous")" = "$(idof "$D1" || echo gone)"
 
 echo "== S4: image that never turns healthy -> automatic rollback"
 cid=$(docker create "$REPO@$D2")
