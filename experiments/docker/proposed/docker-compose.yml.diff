@@ -1,5 +1,5 @@
 --- docker-compose.yml	2026-11-25 11:47:48.567961578 +0530
-+++ experiments/docker/proposed/docker-compose.yml	2026-12-01 01:35:43.663976237 +0530
++++ experiments/docker/proposed/docker-compose.yml	2026-12-01 05:27:18.414994909 +0530
 @@ -4,8 +4,13 @@
  #   docker compose exec app python -m scripts.bootstrap_admin --username admin   # first run only
  services:
@@ -23,7 +23,7 @@
        FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-127.0.0.1}"
      # Read by the app from /run/secrets/<name> (backend/security/secrets.py).
      # The files live on the server, outside the repo and the image.
-@@ -25,11 +31,43 @@
+@@ -25,11 +31,44 @@
      volumes:
        - verifylens-data:/data
        - ${BACKUP_DIR:-./backups}:/backups
@@ -35,9 +35,10 @@
      # Chromium needs more shared memory than Docker's 64 MB default.
      shm_size: "1gb"
      mem_limit: 2g
-+    # Measured: Chromium and the API stop getting faster above ~1.5-2 CPUs, so 2
-+    # costs nothing and keeps CPU free for Caddy/sshd if the VM has more cores.
-+    cpus: 2
++    # The VM has 2 vCPUs. 1.5 leaves half a core for Caddy, sshd and dockerd.
++    # Measured on the dev laptop: 1.5 vs 2 CPUs, API 226 vs 229 req/s, one Chromium
++    # render 0.63 vs 0.58 s (unlimited: 0.61 s), so the cost is small.
++    cpus: 1.5
 +    # One Chromium uses ~140 processes/threads, three at once ~290; memory runs
 +    # out before this limit does.
 +    pids_limit: 512

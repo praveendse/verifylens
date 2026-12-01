@@ -1,0 +1,81 @@
+time="2026-12-01T05:28:21+05:30" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [app internal] load build definition from Dockerfile
+#1 transferring dockerfile: 4.63kB done
+#1 DONE 0.0s
+
+#2 [app internal] load metadata for docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#2 DONE 0.0s
+
+#3 [app internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#3 DONE 0.0s
+
+#4 [app frontend 1/7] FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#4 resolve docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb 0.0s done
+#4 DONE 0.0s
+
+#5 [app stage-1 1/9] FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#5 resolve docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 0.0s done
+#5 DONE 0.0s
+
+#6 [app internal] load build context
+#6 transferring context: 27B
+#6 transferring context: 8.88kB 0.5s done
+#6 DONE 0.5s
+
+#7 [app frontend 3/7] RUN chown node:node /build
+#7 CACHED
+
+#8 [app frontend 5/7] RUN npm ci --no-audit --no-fund
+#8 CACHED
+
+#9 [app stage-1 2/9] WORKDIR /app/backend
+#9 CACHED
+
+#10 [app stage-1 4/9] RUN apt-get update  && apt-get install -y --no-install-recommends libatomic1  && python -m venv "/opt/venv"  && pip install --no-cache-dir --only-binary=:all: -r requirements-prod.txt  && playwright install --with-deps --only-shell chromium  && rm -rf /var/lib/apt/lists/* /root/.cache
+#10 CACHED
+
+#11 [app stage-1 7/9] COPY backend/security/ security/
+#11 CACHED
+
+#12 [app frontend 4/7] COPY --chown=node:node frontend/package.json frontend/package-lock.json ./
+#12 CACHED
+
+#13 [app frontend 6/7] COPY --chown=node:node frontend/ ./
+#13 CACHED
+
+#14 [app frontend 7/7] RUN npm run build
+#14 CACHED
+
+#15 [app frontend 2/7] WORKDIR /build
+#15 CACHED
+
+#16 [app stage-1 3/9] COPY backend/requirements-prod.txt .
+#16 CACHED
+
+#17 [app stage-1 5/9] RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin verifylens  && mkdir -p /data /backups  && chown verifylens:verifylens /data /backups
+#17 CACHED
+
+#18 [app stage-1 6/9] COPY backend/app/ app/
+#18 CACHED
+
+#19 [app stage-1 8/9] COPY backend/scripts/ scripts/
+#19 CACHED
+
+#20 [app stage-1 9/9] COPY --from=frontend /build/dist /app/frontend/dist
+#20 CACHED
+
+#21 [app] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:958ddf535b69087c5eaa4333c824296d252f8058672e9cf7cc5fc5b2c21d32f6 done
+#21 exporting config sha256:e0f97690d9e7b4e8254db0462b5316f931a39976d208d16684d1cca61f4fc596 done
+#21 exporting attestation manifest sha256:cd8316e273c3cba0e2d636ef47d13e43eb6daac617d1327512839d1551cb25e7 0.0s done
+#21 exporting manifest list sha256:9870a5166a4738322f4298700ba8e5e175cd701bf3266e19415bf2278ce40a61 done
+#21 naming to docker.io/vlx/proposed:latest done
+#21 unpacking to docker.io/vlx/proposed:latest 0.0s done
+#21 DONE 0.1s
+
+#22 [app] resolving provenance for metadata file
+#22 DONE 0.0s
+ app  Built

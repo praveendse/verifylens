@@ -1,0 +1,35 @@
+{
+  "config": "proposed/docker-compose.yml + local override (names, port 18020, subnet 172.31.251.0/24, test secrets)",
+  "cpus": 1.5,
+  "healthy_s": 5.55,
+  "functional_fresh_db": {
+    "passed": 31,
+    "failed": 0
+  },
+  "after_replace": {
+    "passed": 28,
+    "failed": 0,
+    "records_kept": true
+  },
+  "backups_before_after": "1/1",
+  "inside_fails": [
+    "chromium_sandbox (accepted risk)"
+  ],
+  "zombies": 0,
+  "root_exec_writes": "all denied",
+  "stop_s": 0.32,
+  "exit_code": 143,
+  "inspect": {
+    "User": "10001:10001",
+    "rev": "ae74c15b067b48a1b1d93238d6731a7f3cf6bd3f",
+    "RO": true,
+    "Caps": [
+      "ALL"
+    ],
+    "Pids": 512,
+    "Cpus": 1500000000,
+    "Mem": 2147483648,
+    "Init": true,
+    "Log": "local"
+  }
+}

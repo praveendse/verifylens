@@ -304,3 +304,23 @@ inspection; `scripts/cleanup.sh --volumes` removes exactly those. Disk: 44 GB us
 after (342 GB free). Most of the growth is BuildKit cache (2.46 GB before, 54.9 GB after, ~100 builds).
 Build cache has no per-project filter: `docker builder prune` would also drop the 2.46 GB that existed
 before the experiment, so it is left to the user.
+
+## 2026-12-01: VM facts (run by the user on the VM; I did not connect)
+
+| Fact | Value | Effect |
+|---|---|---|
+| Docker Compose | v5.8.0 (tested locally with 2.40.3) | compose keys used are long-standing spec keys; run `docker compose config -q` on the VM before deploying |
+| vCPUs | 2 | `cpus` changed 2 -> 1.5 in proposed/docker-compose.yml, to leave CPU for Caddy/sshd/dockerd |
+| Memory | 3855 MB, no swap | 2 GB container limit fits (unchanged from production) |
+| Network | verifylens_default 172.18.0.0/16, gateway 172.18.0.1 | matches the pinned subnet; no change |
+| Container | `verifylens` Up, healthy | production image already runs as uid 10001, so secret/backup ownership needs no change |
+
+## 2026-12-01: proposed files re-validated at cpus 1.5
+
+Fresh volume, local override (names, port 18020, subnet 172.31.251.0/24, test secrets).
+Healthy 5.55 s; functional 31/31, after replacement 28/28 (record + backup kept); in-container
+checks all pass except chromium_sandbox (accepted risk); zombies 0; CapBnd 0; root `docker exec`
+cannot write code, venv, browsers or /etc; NanoCpus 1.5e9; stop 0.32 s, exit 143 (SIGTERM under init).
+Evidence: results/validate-proposed-cpu1.5/.
+Note: functional checks are 31 on a fresh DB and 29 when the test user already exists (the two
+first-login checks are skipped), which is why some reruns show 29.

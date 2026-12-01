@@ -17,7 +17,7 @@ The container's root filesystem is read-only too, so not even root inside it can
 Writable: `/data` (database volume), `/backups` (host folder, owned by uid 10001), `/tmp`
 (256 MB in memory: search scratch files, Chromium profile).
 
-**Limits.** No Linux capabilities, `no-new-privileges`, 2 CPUs, 2 GB memory, 512 processes,
+**Limits.** No Linux capabilities, `no-new-privileges`, 1.5 CPUs (of the VM's 2), 2 GB memory, 512 processes,
 init process (reaps finished Chromium processes), logs rotated (5 x 10 MB), 30 s to finish a
 running search on stop.
 

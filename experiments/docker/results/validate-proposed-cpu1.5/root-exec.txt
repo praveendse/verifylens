@@ -1,0 +1,4 @@
+/app/backend/app denied
+/opt/venv denied
+/ms-playwright denied
+/etc denied

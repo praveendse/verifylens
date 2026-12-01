@@ -39,9 +39,10 @@ services:
     # Chromium needs more shared memory than Docker's 64 MB default.
     shm_size: "1gb"
     mem_limit: 2g
-    # Measured: Chromium and the API stop getting faster above ~1.5-2 CPUs, so 2
-    # costs nothing and keeps CPU free for Caddy/sshd if the VM has more cores.
-    cpus: 2
+    # The VM has 2 vCPUs. 1.5 leaves half a core for Caddy, sshd and dockerd.
+    # Measured on the dev laptop: 1.5 vs 2 CPUs, API 226 vs 229 req/s, one Chromium
+    # render 0.63 vs 0.58 s (unlimited: 0.61 s), so the cost is small.
+    cpus: 1.5
     # One Chromium uses ~140 processes/threads, three at once ~290; memory runs
     # out before this limit does.
     pids_limit: 512
