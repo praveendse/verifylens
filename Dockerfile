@@ -42,8 +42,13 @@ COPY backend/requirements-prod.txt .
 # --only-binary: pip installs wheels only, so no package build script runs as root.
 # libatomic1 is not version-pinned: Debian removes superseded versions from the
 # mirror, so a pin breaks the build at the next security update (DL3008, accepted).
+# upgrade: Debian security fixes reach bookworm-security before the next base
+# image is published (2026-12-01: 6 fixable HIGH in PAM, zlib, libzstd). The
+# built image is what gets tested and deployed, so this does not make deploys
+# less reproducible; it only makes the next build pick up newer fixes.
 # hadolint ignore=DL3008
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends libatomic1 \
  && python -m venv "$VIRTUAL_ENV" \
  && pip install --no-cache-dir --only-binary=:all: -r requirements-prod.txt \
