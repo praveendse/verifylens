@@ -38,7 +38,9 @@ frontend/            React + TypeScript app (src/api/client.ts is the only backe
 data/                Live SQLite database (not in git)
 docs/                Specifications and diagrams
 .env                 Local settings and secrets (not in git), read by the backend
-Dockerfile, docker-compose.yml, DEPLOY.md   Deployment
+Dockerfile, docker-compose.yml   Hardened container image and runtime settings
+deploy/, DEPLOY.md               CI/CD scripts (build, test, scan, publish, deploy) and server guide
+security/vulnerability-exceptions.toml   Time-limited exceptions for the image scan gate
 ```
 
 Backend file paths in this README are relative to `backend/`.
@@ -215,6 +217,8 @@ requirement. Where the original motivation was not recorded, the table says so.
 | **Infobox data as JSON (`fields_json`)** | Infobox fields differ between articles (a person vs. a bridge), so they are stored as a key/value JSON text column. | Not queryable as columns. Fine, since it is only displayed. |
 | **Dependency injection + fakes in tests** | `PipelineService` takes its scraper, downloader, verifier and reporter as parameters. Routes get it via `Depends(get_pipeline_service)`, which tests override. | Fakes prove the API logic, not that the real Wikipedia and Gemini still behave the same. That needs a separate live check. |
 | **In-memory rate limits** | No extra infrastructure. It matches the single-process deployment. | Counters reset on restart and do not work across several processes. |
+| **Hardened two-stage Docker image, one container** | Chosen by a benchmark of 5 designs (2026-12-01) with pre-set weights (security 35, reliability 25, maintainability 15, runtime 10, build 10, image 5): two-stage **93.6**, three-stage 93.1, single-stage 90.1, two containers 81.6, previous setup 71.6; first under all 6 weight sets. Runs as uid 10001, read-only, no capabilities, `init`, CPU/memory/process limits. Report: `experiments/docker/evaluation.md` (branch `experiment/docker-architecture`). | Image 1.46 GB (was 2.07 GB). Chromium's own sandbox stays off (blocked by Ubuntu's user-namespace restriction); the container is the isolation boundary. Measured on a laptop, not the VM. |
+| **Build once in CI, deploy by digest** | The image that passed the container test and the security scan is the one that runs. GitHub Actions builds it, GHCR stores it (private), the VM only pulls `@sha256:` digests. Spec: [docs/specs/deploy-pipeline.md](docs/specs/deploy-pipeline.md). | Deploys depend on GHCR being reachable. Deleting old GHCR versions with `GITHUB_TOKEN` is a GitHub preview feature. |
 
 ---
 
@@ -377,8 +381,20 @@ no restart is needed after changing these settings.
 | Run frontend tests | `cd frontend && npm test` (all checks: `npm run check`) |
 | Build the frontend | `cd frontend && npm run build` |
 
-Docker deployment to an internal server is described in [DEPLOY.md](DEPLOY.md).
-It has **not been tested yet**.
+### Deployment (Docker, Azure VM)
+
+Every push to `main` runs [.github/workflows/deploy.yml](.github/workflows/deploy.yml):
+tests, then **build the image once**, test it as a hardened container, scan it,
+push it to GHCR, and deploy that exact image to the VM by digest. Setup, rollback
+and checklists: [DEPLOY.md](DEPLOY.md).
+
+| | |
+|---|---|
+| **Versions** | Unique tag `sha-<commit>-run-<run id>-<attempt>`; commit and build in OCI labels; successful deploys tagged `deployed-run-<id>-<attempt>` |
+| **Retention** | GHCR keeps the last 5 successful versions, the VM the last 3, plus `verifylens:previous` |
+| **Rollback** | Automatic if the new container is unhealthy; by hand: **Actions → Deploy → Run workflow** with `image_digest` |
+| **Security gate** | Blocks CRITICAL vulnerabilities without an unexpired exception (max 90 days) and secrets in the image; all findings reported, SBOM kept |
+| **No restart** | Commits that don't change the image reuse that week's verified image |
 
 ---
 
@@ -451,6 +467,15 @@ lead-image scraper, Standard scored 48/52 and Super mode 49/52; see
 This shows the verifier works against the live API, but it is not an
 end-to-end test of the web app.
 
+**Container and deployment** (2026-12-01). Live (hardened) image: 31/31 API checks,
+28/28 after replacing the container, 0 leftover Chromium processes, root inside the
+container cannot change code. Image scan (Trivy): fixable CRITICAL/HIGH **0**,
+4 CRITICAL with no Debian fix under exceptions. Pipeline: 29 unit tests
+(`deploy/tests/`) and a local lifecycle test against a local registry, **32/32**
+(deploy, automatic rollback, rollback by digest, retention, token never logged).
+First GitHub runs: built, tested, scanned, published and deployed; site healthy.
+Evidence: `docs/deploy-pipeline/`.
+
 **Not yet verified:**
 - Manual end-to-end run in the browser: an admin creates a user; that user
   changes the temporary password, searches, opens the report and history, and
@@ -459,9 +484,10 @@ end-to-end test of the web app.
   30-min access token expires, two tabs open, and logout. Only checked with
   automated tests and `curl` against a local server (2026-11-24).
 - Installing from `backend/requirements.txt` into a fresh environment.
-- Docker image build and container start (the Dockerfile was updated for the
-  `backend/` and `frontend/` folders but has never been built).
-- Python dependency vulnerability scan (`pip-audit` not run).
+- Manual rollback through **Run workflow** and deleting old GHCR versions with
+  `GITHUB_TOKEN` (need a second image version; issue #20).
+- Python dependencies are scanned by Trivy inside the image, but `pip-audit` has
+  not been run on `backend/requirements.txt`.
 - Password reset email delivery on the server with the production mail
   account (only Gmail from the dev machine has been tried).
 
@@ -496,6 +522,12 @@ end-to-end test of the web app.
   manual script and a backup first.
 - `backend/requirements.txt` is mostly unpinned (only `google-genai` is pinned).
   Use `backend/requirements-prod.txt` for a reproducible install.
+- **Chromium's own sandbox is off** in the container (Ubuntu's user-namespace
+  restriction blocks it). The hardened container is the isolation boundary.
+- **The CI container test needs live Wikipedia.** A Wikimedia timeout fails the
+  run (nothing is deployed; re-run it).
+- **4 CRITICAL vulnerabilities have no Debian fix yet.** They are allowed by
+  exceptions that expire 2027-01-15; after that, deploys stop until reviewed (issue #19).
 
 ---
 
@@ -507,13 +539,15 @@ Each item follows from a limitation above or an open question in
 | Priority | Item | Why |
 |---|---|---|
 | High | Recorded browser end-to-end run, then automate it (e.g. Playwright tests of the React app) | FR-05 and FR-06 are not yet verified end to end; the frontend has 46% test coverage. |
-| High | Build and start the Docker image on the internal server | Packaging is written but never run. |
 | High | Configure logging (format, level, file or journal) | Audit lines and failed reset emails are currently invisible. |
 | Medium | Run searches as background jobs (queue + status polling) | A search holds one HTTP request open for the whole scrape and Gemini call; a dropped connection loses the result screen. |
 | Medium | Move to PostgreSQL and Redis-backed rate limits | Removes the single-process limit (SQLite writer, in-memory counters) so the app can scale out. |
 | Medium | Alembic migrations | Today's startup upgrades can only add tables and columns. |
 | Medium | Full-text index for history topic search | The "no match" filter scans all rows (81 ms at 100k searches). |
-| Medium | Pin all dependencies and run `pip-audit` in CI | `requirements.txt` is mostly unpinned; no Python vulnerability scan yet. |
+| Medium | Pin all dependencies and run `pip-audit` in CI | `requirements.txt` is mostly unpinned (the image itself is scanned by Trivy). |
+| Medium | Move the image from Debian 12 to Debian 13 | Debian 12 is now `oldstable`; fewer security fixes over time. |
+| Low | Retry the Wikipedia check in the CI container test | One slow Wikimedia download can fail a deploy run. |
+| Low | Remove `pip` from the runtime image | 12 MEDIUM/LOW findings are in `pip`, which the app never runs. |
 | Low | Use the Wikipedia API instead of page scraping, with scraping as a fallback | Less fragile to layout changes and faster. |
 | Low | Human-reviewed evaluation set for the Gemini verdict | The 40 labels are the author's own; closely related images can still be accepted. |
 | Low | Dummy password-hash check for unknown usernames | Equalises login timing so usernames can't be probed (auth spec, open question 3). |
