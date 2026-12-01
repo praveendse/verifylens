@@ -217,8 +217,18 @@ requirement. Where the original motivation was not recorded, the table says so.
 | **Infobox data as JSON (`fields_json`)** | Infobox fields differ between articles (a person vs. a bridge), so they are stored as a key/value JSON text column. | Not queryable as columns. Fine, since it is only displayed. |
 | **Dependency injection + fakes in tests** | `PipelineService` takes its scraper, downloader, verifier and reporter as parameters. Routes get it via `Depends(get_pipeline_service)`, which tests override. | Fakes prove the API logic, not that the real Wikipedia and Gemini still behave the same. That needs a separate live check. |
 | **In-memory rate limits** | No extra infrastructure. It matches the single-process deployment. | Counters reset on restart and do not work across several processes. |
-| **Hardened two-stage Docker image, one container** | Chosen by a benchmark of 5 designs (2026-12-01) with pre-set weights (security 35, reliability 25, maintainability 15, runtime 10, build 10, image 5): two-stage **93.6**, three-stage 93.1, single-stage 90.1, two containers 81.6, previous setup 71.6; first under all 6 weight sets. Runs as uid 10001, read-only, no capabilities, `init`, CPU/memory/process limits. Report: `experiments/docker/evaluation.md` (branch `experiment/docker-architecture`). | Image 1.46 GB (was 2.07 GB). Chromium's own sandbox stays off (blocked by Ubuntu's user-namespace restriction); the container is the isolation boundary. Measured on a laptop, not the VM. |
+| **Hardened two-stage Docker image, one container** | Chosen by a benchmark of 5 designs with weights fixed before measuring; it ranked first under all 6 weight sets tested ([chart below](#docker-design-benchmark)). | Chromium's own sandbox stays off (blocked by Ubuntu's user-namespace restriction); the container is the isolation boundary. Measured on a laptop, not the VM. |
 | **Build once in CI, deploy by digest** | The image that passed the container test and the security scan is the one that runs. GitHub Actions builds it, GHCR stores it (private), the VM only pulls `@sha256:` digests. Spec: [docs/specs/deploy-pipeline.md](docs/specs/deploy-pipeline.md). | Deploys depend on GHCR being reachable. Deleting old GHCR versions with `GITHUB_TOKEN` is a GitHub preview feature. |
+
+
+### Docker design benchmark
+
+![Docker design benchmark: five designs compared on weighted score, security score, image size, rebuild time after a frontend change, time to healthy and throughput. The two-stage design in use ranks first on weighted score; the two-container design has the highest throughput; the previous setup has the lowest security score and the largest image.](docs/images/benchmark.png)
+
+Designs: **A** single-stage, **B** the previous setup, **C** hardened two-stage (in use),
+**D** hardened three-stage, **E** separate website and API containers.
+C beats D on simplicity (one stage less), A on rebuild speed, E on security and
+moving parts (E's nginx image adds vulnerabilities), and B on security and size.
 
 ---
 
@@ -395,6 +405,17 @@ and checklists: [DEPLOY.md](DEPLOY.md).
 | **Rollback** | Automatic if the new container is unhealthy; by hand: **Actions → Deploy → Run workflow** with `image_digest` |
 | **Security gate** | Blocks CRITICAL vulnerabilities without an unexpired exception (max 90 days) and secrets in the image; all findings reported, SBOM kept |
 | **No restart** | Commits that don't change the image reuse that week's verified image |
+
+**Container features** (Dockerfile, docker-compose.yml)
+
+| Area | What it does |
+|---|---|
+| Least privilege | Runs as uid 10001; read-only root filesystem (only `/data`, `/backups`, `/tmp` writable); all Linux capabilities dropped; `no-new-privileges` |
+| Build | Node stage builds the React app as a non-root user; Python packages are wheels only; only the headless Chromium shell; Debian security updates applied |
+| Supply chain | Base images pinned by digest (Dependabot proposes updates); every image scanned before it ships |
+| Runtime | `init` reaps finished Chromium processes; limits: 1.5 CPU, 2 GB memory, 512 processes; logs rotated; 30 s graceful stop; health check |
+| Data and secrets | Database in a volume, backups in a host folder; secrets mounted as files at runtime, never in the image |
+| Network | Listens on `127.0.0.1:8000` behind Caddy; fixed subnet so client IPs stay correct |
 
 ---
 
