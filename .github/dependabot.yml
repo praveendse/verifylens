@@ -2,8 +2,8 @@
 # Base images are pinned by digest for reproducible builds; this opens a PR when
 # node:22-bookworm-slim or python:3.12-slim-bookworm get a new digest (security
 # rebuilds), so pinning does not freeze security updates. The PR runs the normal
-# checks; merging it deploys. VERIFY after merging: that Dependabot opens digest PRs
-# for this Dockerfile (not confirmed from the docs during the experiment).
+# checks; merging it deploys. Major/minor version jumps (e.g. node 22 -> 25,
+# python 3.12 -> 3.15) are ignored: those are planned upgrades, not security rebuilds.
 version: 2
 updates:
   - package-ecosystem: docker
@@ -11,3 +11,6 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
