@@ -59,7 +59,7 @@ Backend file paths in this README are relative to `backend/`.
 | FR-02 | Two user types: Admin and User | `user.role`, restricted to `admin` or `user` by a database CHECK constraint | ![Done](docs/images/icons/check.svg) Implemented and tested |
 | FR-03 | Admin can create and manage users | `/users`: create, list/search, edit name, role and active flag, reset password, delete (`app/api/user_routes.py`) | ![Done](docs/images/icons/check.svg) Implemented and tested |
 | FR-04 | Normal users access only authorized functionality | `require_admin` guards `/users/*` and `/admin/*`. Users see only their own history; another user's record returns 404. | ![Done](docs/images/icons/check.svg) Implemented and tested |
-| FR-05 | Search Wikipedia topics and receive image verification reports | `POST /search` runs scrape → download → Gemini → Markdown report (`app/services/pipeline_service.py`) | ![Partial](docs/images/icons/warning.svg) Implemented. Tested with fakes and offline stubs. **Real end-to-end run not yet recorded.** |
+| FR-05 | Search Wikipedia topics and receive image verification reports | `POST /search` runs scrape → download → Gemini → Markdown report (`app/services/pipeline_service.py`) | ![Partial](docs/images/icons/warning.svg) Implemented. Tested with fakes and offline stubs. Real run through the API on a local server (2026-12-02: real Chromium, Wikipedia and Gemini; "Eiffel Tower" in both modes, 4 searches, all `SUCCESS`). **No recorded run through the browser UI.** |
 | FR-06 | React frontend | `frontend/`: sign-in, verify, history, admin overview, user management | ![Partial](docs/images/icons/warning.svg) Implemented. Production build passes. **No recorded browser run against the live backend.** |
 | FR-07 | SQLite persistence and search history | `searchrecord` and `user` tables. History is paged and filterable (`app/api/history_routes.py`). | ![Done](docs/images/icons/check.svg) Implemented and tested |
 
@@ -75,6 +75,7 @@ Backend file paths in this README are relative to `backend/`.
 | FR-13 | Failed searches are saved as `ERROR` with a reference ID. Temporary Gemini outages return 503 "try again". | ![Done](docs/images/icons/check.svg) Tested |
 | FR-14 | Self-service password reset by a one-time email link (15 min). Admins set each user's email. Off by default. Spec: `docs/specs/password-recovery.md`. | ![Done](docs/images/icons/check.svg) Tested (fake mail sender). Verified once with real email (Gmail SMTP, dev machine, 2026-11-23). **Not yet tried on the server with the production mail account.** |
 | FR-15 | Users stay signed in across page reloads and past the 30-min access token, via a rotating refresh token in an HttpOnly cookie. Logout ends the sign-in on the server. Spec: `docs/specs/auth.md` AUTH-12..18. | ![Done](docs/images/icons/check.svg) Tested. **No browser run yet.** |
+| FR-16 | Verdict cache: an identical check (same image, article, mode and Gemini model) within 7 days reuses the earlier Gemini verdict, and the report says **Cached verdict**. Spec: `docs/specs/search.md` SRCH-16. See [Caching](#caching). | ![Done](docs/images/icons/check.svg) Tested. Seen working in the local run above (2nd search 3.3 s vs 5.7 s; one run each, not a benchmark). |
 
 ### Non-functional requirements
 
@@ -90,6 +91,7 @@ Backend file paths in this README are relative to `backend/`.
 | NFR-08 | Data safety | Schema changes at startup only add tables and columns. Online backup script provided. | ![Done](docs/images/icons/check.svg) Tested |
 | NFR-09 | Performance | Lists use keyset pagination capped at 50 rows. Admin overview uses aggregate queries. | ![Done](docs/images/icons/check.svg) Paging tested. Measured up to 10,000 users and 100,000 searches; see [Performance](#7-testing--verification). |
 | NFR-10 | Testability | Tests use temporary databases and fake or stubbed Wikipedia and Gemini. They never touch `data/`. | ![Done](docs/images/icons/check.svg) Verified |
+| NFR-11 | Security | API responses carry `Cache-Control: no-store`, so browsers and proxies never keep per-user data. | ![Done](docs/images/icons/check.svg) Tested; checked on the live site 2026-12-02 |
 
 ---
 
@@ -221,6 +223,23 @@ requirement. Where the original motivation was not recorded, the table says so.
 | **Build once in CI, deploy by digest** | The image that passed the container test and the security scan is the one that runs. GitHub Actions builds it, GHCR stores it (private), the VM only pulls `@sha256:` digests. Spec: [docs/specs/deploy-pipeline.md](docs/specs/deploy-pipeline.md). | Deploys depend on GHCR being reachable. Deleting old GHCR versions with `GITHUB_TOKEN` is a GitHub preview feature. |
 
 
+### Caching
+
+| Where | Technique | What it does | Code |
+|---|---|---|---|
+| Browser | TanStack Query cache | Keeps fetched API data in memory; fresh for 30 s, so revisiting a page within 30 s makes no request. Lost on page reload (no persistence). | `frontend/src/app/queryClient.ts` |
+| Browser | Paged history | `useInfiniteQuery` keeps every loaded history page; each filter has its own cache entry; "Show less" trims to page 1 without a request. | `frontend/src/features/history/queries.ts` |
+| Browser | Cleanup | The whole cache is cleared on login, logout and session expiry, so one user never sees another's data. Writes (search, delete, user changes) mark affected data stale. | `frontend/src/features/auth/AuthProvider.tsx` |
+| HTTP | Static files | Hashed files under `/assets` are sent with `max-age=31536000, immutable` (cached for a year); `index.html` with `no-cache`, so a deploy is picked up at once. | `backend/app/frontend.py` |
+| HTTP | API responses | `Cache-Control: no-store` on every `/api/*` response (per-user data). | `backend/app/api/cache_headers.py` |
+| Server | Verdict cache | Table `verdictcache`. Key: SHA-256 of the image bytes, article, mode, Gemini model and thinking level, and the source of `gemini_service.py`. Any change is a new key, so entries never go stale; they expire after 7 days (ignored on read, deleted at startup). Failed calls are not cached; cache errors never fail a search. A hit still scrapes Wikipedia and downloads the image (they form the key), runs the label check and saves its own history record. Off: `VERDICT_CACHE_ENABLED=false`. | `backend/app/services/verdict_cache.py` |
+| Server | Health checks | Gemini and Wikipedia status checks are reused for 60 s; one shared service instance (`lru_cache`) so all requests share it. The database check is always live. | `backend/app/services/health_service.py` |
+| Build | Docker layers | Dependency installs come before the source code, so local rebuilds reuse them. CI runners start empty and no external layer cache is set, so CI builds start from scratch. | `Dockerfile` |
+| CI | Image reuse | If the Dockerfile, `.dockerignore`, `backend/` and `frontend/` are unchanged in the same ISO week, CI reuses the verified image and skips the build. | `deploy/ci/build.sh` |
+
+No shared cache server (such as Redis): the app runs as one process with SQLite,
+so a separate cache service would add something to run and back up without a gain.
+
 ### Docker design benchmark
 
 ![Docker design benchmark: five designs compared on weighted score, security score, image size, rebuild time after a frontend change, time to healthy and throughput. The two-stage design in use ranks first on weighted score; the two-container design has the highest throughput; the previous setup has the lowest security score and the largest image.](docs/images/benchmark.png)
@@ -238,6 +257,20 @@ moving parts (E's nginx image adds vulnerabilities), and B on security and size.
 
 Tables are created, and missing columns added, automatically at startup.
 Default location: `data/search_history.db` (override with `DATABASE_PATH`).
+
+A fifth table, `verdictcache` (key, verdict JSON, created time), holds the
+[verdict cache](#caching). It has no links to the other tables and is not yet in the diagram.
+
+| | Local development | Live server |
+|---|---|---|
+| Database file | `data/search_history.db` (git-ignored) | `/data/search_history.db` inside the container, in the Docker volume `verifylens-data` |
+| Backups | `backups/` | `/srv/verifylens-backups` on the VM |
+
+SQLite runs in WAL mode, so two more files sit next to the database:
+`search_history.db-wal` (recent changes not yet copied into the main file) and
+`search_history.db-shm` (its shared index). Do not delete them while the app runs,
+and back up with `python -m scripts.backup_db`, not by copying the `.db` file,
+which can miss the changes still in the `-wal` file.
 
 **Authentication.** Two tokens work together:
 
@@ -422,10 +455,10 @@ and checklists: [DEPLOY.md](DEPLOY.md).
 
 ## 7. Testing & Verification
 
-**Automated results (run 2026-11-25 after the architecture refactor, Linux,
-Python 3.12.16, pytest 9.2.0): 299 passed, 0 failed, about 1.5 min.** Before the
-refactor the suite had 294 tests; it added 5 (default-path checks and a
-reset-token race).
+**Automated results (run 2026-12-02, Linux, Python 3.12, pytest 9.2.0):
+317 passed, 0 failed, about 1 min,** both locally and in CI on a clean checkout
+without `.env`. The caching work added 18 (verdict cache 13, cache headers 5).
+Before that: 299 on 2026-11-25 after the architecture refactor (294 before it).
 
 | Area | Test files |
 |---|---|
@@ -437,6 +470,7 @@ reset-token race).
 | Scraper (offline Chromium with stubbed pages) and report generator | `test_wikipedia_service`, `test_report_service` |
 | Admin overview, system status, backups, frontend serving | `test_admin_overview`, `test_system_status`, `test_backup_db`, `test_frontend_serving` |
 | Default paths (database, frontend build, `.env`) | `test_config_paths` |
+| Verdict cache (hit, miss on each input change, 7-day expiry, purge, failures, broken cache, on/off) and cache headers | `test_verdict_cache`, `test_cache_headers` |
 | Password reset by email (fake mail sender), fake mail server | `test_password_recovery`, `test_dev_mail_catcher` |
 
 **Code coverage** (`python -m pytest --cov=app --cov=security` in `backend/`,
@@ -452,11 +486,14 @@ redirects the app away from `data/` before any import. Requests go through the
 real login, so role and ownership rules are tested end to end inside the API.
 Wikipedia and Gemini are always replaced by fakes, mocks or offline stubs.
 
-**Frontend.** `npm run build` succeeded on 2026-11-25.
-`npm test` (Vitest, run 2026-11-25): 63 passed in 10 files, covering the password-recovery
-screens, admin email fields and overview, system status, the Find user clear
-behaviour, verification modes, and session handling (silent refresh and retry,
-restore after reload, logout). The rest of the UI has no automated tests.
+**Frontend.** Run 2026-12-02: type check, lint, format check and `npm run build` pass.
+`npm test` (Vitest): 31 passed in 6 files, covering routing and sign-in guards
+(redirects, forced password change, session restore and expiry), the API client
+(refresh and retry, network errors), the verify page (Super mode search, result kept
+across pages, server errors), history (filters, paging, open and delete), admin
+(overview, create user, password checks), the password reset link, system status
+and helper functions. The TypeScript rebuild (`23a8168`) replaced the earlier 10
+files and 63 tests; the rest of the UI has no automated tests.
 Coverage (`vitest --coverage`, v8, 2026-11-24, not re-measured): **46% of statements** (52% of lines, 38% of
 branches). `npm audit`: 0 vulnerabilities (2026-11-23).
 
@@ -540,6 +577,10 @@ Evidence: `docs/deploy-pipeline/`.
 - **A reset link can't be reopened after a page refresh.** The token is removed
   from the address bar and kept in memory, so the user must click the email
   link again.
+- **A cached verdict repeats for up to 7 days.** If Gemini judged a check
+  wrongly, the same image and article get the same wrong verdict until the
+  entry expires. Turn the cache off with `VERDICT_CACHE_ENABLED=false`.
+- **The database diagram does not show `verdictcache` yet.**
 - **Schema changes are additive only.** Renaming or dropping columns needs a
   manual script and a backup first.
 - `backend/requirements.txt` is mostly unpinned (only `google-genai` is pinned).
@@ -569,6 +610,8 @@ Each item follows from a limitation above or an open question in
 | Medium | Pin all dependencies and run `pip-audit` in CI | `requirements.txt` is mostly unpinned (the image itself is scanned by Trivy). |
 | Medium | Move the image from Debian 12 to Debian 13 | Debian 12 is now `oldstable`; fewer security fixes over time. |
 | Low | Retry the Wikipedia check in the CI container test | One slow Wikimedia download can fail a deploy run. |
+| Low | Add `verdictcache` to the database diagram | The diagram shows four of the five tables. |
+| Low | Docker layer cache in CI (registry or GitHub Actions cache) | CI builds start from scratch when the inputs change. |
 | Low | Remove `pip` from the runtime image | 12 MEDIUM/LOW findings are in `pip`, which the app never runs. |
 | Low | Use the Wikipedia API instead of page scraping, with scraping as a fallback | Less fragile to layout changes and faster. |
 | Low | Human-reviewed evaluation set for the Gemini verdict | The 40 labels are the author's own; closely related images can still be accepted. |
