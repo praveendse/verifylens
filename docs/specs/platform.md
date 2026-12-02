@@ -4,10 +4,12 @@ Status: Draft (from code at `846e4cd`; not yet reviewed)
 ## Goal
 The app starts only when it is configured safely, keeps its data safe across
 upgrades, reports the status of the services it depends on, and serves the
-React build from the same origin as the API.
+React build from the same origin as the API under a strict Content Security
+Policy.
 
 Code: `app/main.py`, `app/config/`, `security/secrets.py`, `app/infra/db/`,
-`app/services/health_service.py`, `app/frontend.py`, `scripts/backup_db.py`.
+`app/services/health_service.py`, `app/frontend.py`, `app/api/security_headers.py`,
+`scripts/backup_db.py`.
 
 ## Requirements
 
@@ -25,9 +27,21 @@ Code: `app/main.py`, `app/config/`, `security/secrets.py`, `app/infra/db/`,
 | PLT-10 | The old unauthenticated Task 02 route `GET /report` is gone and not listed in OpenAPI. | Tested: `test_legacy_report_route_is_removed`, `test_report_not_in_openapi_schema` |
 | PLT-11 | Tests never touch `data/`. Each test uses a temporary database and fake or stubbed external services. | Verified by `tests/conftest.py` |
 | PLT-12 | A clean install from `backend/requirements-prod.txt`, a Docker image build and the container starting. | **Not verified** |
+| PLT-13 | **Content Security Policy.** Every HTTP response (page, static file, API, error, 404) carries this `Content-Security-Policy` header: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://*.wikimedia.org; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`. The browser then runs only script files from this origin (no inline or injected scripts, no `eval`), shows images only from this origin, `data:` URLs (CSS icons) and Wikimedia (report images are on `thumb.wikimedia.org` and `upload.wikimedia.org`), and refuses to let any site frame the app. A response that sets its own `Content-Security-Policy` keeps it. | Not tested |
+| PLT-14 | The frontend needs no inline code, so PLT-13 needs no `'unsafe-inline'`, nonce or hash: `frontend/index.html` has no `<script>` without `src`, no `<style>` element, no `style="…"` attribute and no `on…=` handler attribute. | Not tested |
+| PLT-15 | **Browser check:** with PLT-13 on, the production build served by FastAPI works in Chromium with **no CSP violations** in the console on: sign-in, verify (including a report image from Wikimedia), history, users and admin overview. | Not verified |
+
+## Acceptance criteria
+- **PLT-13** Given the app is running, when a browser loads `/`, `/assets/<file>.js` or `/api/v1/health`, then each response has the PLT-13 `Content-Security-Policy` header.
+- **PLT-13** Given a script is injected into the page (for example `<script>alert(1)</script>` or an `onerror=` attribute), when the browser parses it, then it does not run and the console shows a CSP violation.
+- **PLT-15** Given the production build and a signed-in admin, when they open every page and run one search, then the console shows no CSP violation and the report image is visible.
 
 ## Out of scope
 Running several servers, Postgres, metrics or tracing, automatic restore.
+CSP violation reporting (`report-to`), and the other security headers (HSTS,
+`X-Content-Type-Options`, `Referrer-Policy`): see open question 5.
+In development, the Vite server (`:5173`) serves the pages, so PLT-13 applies
+there only to `/api` responses.
 
 ## Open questions
 1. **Logging:** the app sets up no logging, so the audit and warning lines
@@ -39,3 +53,7 @@ Running several servers, Postgres, metrics or tracing, automatic restore.
 3. Should `npm audit` and `pip-audit` gate CI? Neither has been run.
 4. Backups: how often, how many are kept, where they are stored off the host,
    and has a restore been tested?
+5. **More security headers:** should the app (or Caddy) also send HSTS,
+   `X-Content-Type-Options: nosniff` and `Referrer-Policy`? If Caddy ever
+   sets its own `Content-Security-Policy`, the browser enforces both
+   policies, so only one place should own it (this app, PLT-13).

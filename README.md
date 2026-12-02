@@ -92,6 +92,7 @@ Backend file paths in this README are relative to `backend/`.
 | NFR-09 | Performance | Lists use keyset pagination capped at 50 rows. Admin overview uses aggregate queries. | ![Done](docs/images/icons/check.svg) Paging tested. Measured up to 10,000 users and 100,000 searches; see [Performance](#7-testing--verification). |
 | NFR-10 | Testability | Tests use temporary databases and fake or stubbed Wikipedia and Gemini. They never touch `data/`. | ![Done](docs/images/icons/check.svg) Verified |
 | NFR-11 | Security | API responses carry `Cache-Control: no-store`, so browsers and proxies never keep per-user data. | ![Done](docs/images/icons/check.svg) Tested; checked on the live site 2026-12-02 |
+| NFR-12 | Security | Every response carries a strict Content Security Policy: only this site's own script files run, images come only from this site and Wikimedia, and no other site can frame the app. Spec: `docs/specs/platform.md` PLT-13..15. | ![Pending](docs/images/icons/warning.svg) Not tested |
 
 ---
 
