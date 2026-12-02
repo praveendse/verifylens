@@ -46,6 +46,8 @@ def test_route_own_header_is_kept_and_non_api_untouched():
     assert "cache-control" not in client.get("/page").headers
 
 
-def test_real_app_registers_it():
+def test_real_app_registers_it(monkeypatch):
+    # App startup validates secrets; don't depend on a developer's local .env.
+    monkeypatch.setenv("JWT_SECRET_KEY", "test-key-only-do-not-use-in-production-very-long-secret-123")
     with TestClient(real_app) as client:
         assert client.get("/api/v1/health").headers["cache-control"] == "no-store"
