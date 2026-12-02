@@ -23,8 +23,8 @@ import { useCollapseUsers, useCreateUser, useUserCount, useUsersList } from './q
 import { UserManager } from './UserManager';
 
 const ROLE_OPTIONS: ReadonlyArray<SelectOption<Role>> = [
-  { value: 'user', label: 'Normal user — verification access' },
-  { value: 'admin', label: 'Admin — full access' },
+  { value: 'user', label: 'Normal user' },
+  { value: 'admin', label: 'Admin' },
 ];
 
 const EMPTY_FORM = { username: '', name: '', email: '', password: '', confirm: '', role: 'user' as Role };
@@ -177,7 +177,7 @@ function TeamMembersCard() {
         <button
           type="button"
           onClick={() => Promise.all([list.refetch(), count.refetch()])}
-          className="icon-button"
+          className="outline-button"
           aria-label="Refresh users"
           title="Refresh users"
           disabled={refreshing}
