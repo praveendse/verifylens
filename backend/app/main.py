@@ -8,6 +8,7 @@ from app.infra.db.database import engine
 from app.infra.db.migrations import upgrade_schema
 from app.api.routes import router
 from app.api.cache_headers import NoStoreApiMiddleware
+from app.api.security_headers import SecurityHeadersMiddleware
 from app.frontend import mount_frontend
 from app.config import Settings
 from app.api.search_routes import router as search_router
@@ -44,6 +45,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.add_middleware(NoStoreApiMiddleware)  # per-user API data: never kept in browser caches
+app.add_middleware(SecurityHeadersMiddleware)  # PLT-13: Content-Security-Policy on every response
 
 for api_router in (
     router, search_router, history_router, auth_router, user_router, admin_router, password_reset_router,

@@ -31,7 +31,7 @@ A PR that changes behaviour without changing a spec is incomplete.
 | [search.md](search.md) | Wikipedia scrape → Gemini check → report | FR-05, FR-13, NFR-06, NFR-07 |
 | [history.md](history.md) | Search history, detail, delete, stats | FR-07, FR-10, NFR-09 |
 | [admin-overview.md](admin-overview.md) | Admin dashboard numbers | FR-11 |
-| [platform.md](platform.md) | Health, startup secrets, database, backups, frontend serving | FR-12, NFR-03, NFR-08 |
+| [platform.md](platform.md) | Health, startup secrets, database, backups, frontend serving, Content Security Policy | FR-12, NFR-03, NFR-08, NFR-12 |
 | [frontend.md](frontend.md) | React app | FR-06 |
 | [deploy-pipeline.md](deploy-pipeline.md) | Build once in CI, GHCR, deploy by digest, rollback, retention, vulnerability gate | New (2026-12-01), not in PHX-433 |
 | [password-recovery.md](password-recovery.md) | Self-service reset by email link. **Built, off by default; not yet tried with a real mail server** | New. Out of scope in PHX-433, needs approval before it is switched on |
