@@ -74,3 +74,23 @@ def test_nothing_mounted_when_not_built(tmp_path):
     app, mounted = make_app(tmp_path / "missing")
     assert not mounted
     assert TestClient(app).get("/").status_code == 404
+
+
+def test_hashed_assets_are_cached_for_a_year(dist):
+    client = TestClient(make_app(dist)[0])
+    first = client.get("/assets/app-123.js")
+    assert first.headers["cache-control"] == "public, max-age=31536000, immutable"
+
+    # A revalidation (304) keeps the header too.
+    again = client.get("/assets/app-123.js", headers={"if-none-match": first.headers["etag"]})
+    assert again.status_code == 304
+    assert again.headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
+def test_missing_asset_and_unhashed_files_are_not_cached_long(dist):
+    client = TestClient(make_app(dist)[0])
+    missing = client.get("/assets/nope-999.js")
+    assert missing.status_code == 404
+    assert "immutable" not in missing.headers.get("cache-control", "")
+    # Top-level files keep their name across deploys, so no long cache.
+    assert "immutable" not in client.get("/favicon.svg").headers.get("cache-control", "")
