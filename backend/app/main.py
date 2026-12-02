@@ -18,6 +18,7 @@ from app.api.admin_routes import router as admin_router
 from app.api.password_reset_routes import router as password_reset_router
 from app.services.password_reset_service import config_problem, purge_old_tokens
 from app.services.refresh_token_service import purge_old as purge_old_refresh_tokens
+from app.services.verdict_cache import purge_expired as purge_expired_verdicts
 
 
 settings = Settings()
@@ -30,6 +31,7 @@ async def lifespan(_app: FastAPI):
     upgrade_schema(engine)  # additive only: creates missing tables/columns
     purge_old_tokens(engine)  # PWR-16: drop reset tokens used/expired > 7 days ago
     purge_old_refresh_tokens(engine)  # AUTH-18
+    purge_expired_verdicts(engine)  # verdict cache: drop entries older than 7 days
     problem = config_problem(Settings())
     if problem:
         logger.warning(problem)  # PWR-15: feature stays off until fixed

@@ -367,6 +367,7 @@ no restart is needed after changing these settings.
 | `GEMINI_THINKING_LEVEL` | `low` | `minimal`, `low`, `medium` or `high` (Gemini 3+) |
 | `GEMINI_TIMEOUT_SECONDS` | `75` | Per-request timeout (10–300) |
 | `HEADLESS` | `true` | Run Chromium headless |
+| `VERDICT_CACHE_ENABLED` | `true` | Reuse a Gemini verdict for an identical check (same image, article, mode, model) for 7 days |
 | `DATABASE_PATH` | `<repo>/data/search_history.db` | SQLite file |
 | `JWT_ACCESS_TOKEN_MINUTES` | `30` | Access token lifetime (renewed silently while signed in) |
 | `REFRESH_TOKEN_IDLE_HOURS` / `REFRESH_TOKEN_MAX_DAYS` | `8` / `7` | Sign-in ends after this long without activity / this long in total |

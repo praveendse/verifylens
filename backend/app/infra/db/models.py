@@ -102,3 +102,17 @@ class RefreshToken(SQLModel, table=True):
     family_expires_at: datetime = Field(nullable=False)  # absolute cap for the sign-in
     replaced_at: datetime | None = None  # rotated; presenting it again = reuse
     revoked_at: datetime | None = None   # logout, reuse detected, or user gone
+
+class VerdictCache(SQLModel, table=True):
+    """Gemini verdicts, reused for an identical check for 7 days.
+
+    The key is a hash of everything that goes into the verdict (image bytes,
+    article, mode, model, Gemini code), so a change to any of them is a new
+    key: entries never go stale, they only expire.
+    """
+    key: str = Field(primary_key=True)        # sha256 hex
+    verification_json: str                     # VerificationDTO as JSON
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc),
+        index=True,
+    )

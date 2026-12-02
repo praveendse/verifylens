@@ -1,4 +1,5 @@
 # import os
+from datetime import datetime
 from pathlib import Path
 
 from app.dto.models import ArticleDTO, LabelCheckResult, VerificationDTO
@@ -24,6 +25,7 @@ def generate_report(
     labels: LabelCheckResult | None = None,
     review_reason: str | None = None,
     mode: str = "standard",
+    verdict_cached_at: datetime | None = None,
 ) -> Path:
     """Generate a Markdown verification report."""
 
@@ -82,6 +84,11 @@ def generate_report(
         "## 4. Gemini API Verification",
         "",
         *([f"**Verification mode:** {SUPER_MODE_LABEL}", ""] if super_mode else []),
+        *([
+            f"**Cached verdict:** reused from an identical check on "
+            f"{verdict_cached_at:%Y-%m-%d %H:%M} UTC (same image, article and model).",
+            "",
+        ] if verdict_cached_at else []),
         "### Image Description",
         "",
         *([BLIND_NOTE, ""] if super_mode else []),
