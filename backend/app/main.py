@@ -7,6 +7,7 @@ from security.secrets import validate_secrets
 from app.infra.db.database import engine
 from app.infra.db.migrations import upgrade_schema
 from app.api.routes import router
+from app.api.cache_headers import NoStoreApiMiddleware
 from app.frontend import mount_frontend
 from app.config import Settings
 from app.api.search_routes import router as search_router
@@ -40,6 +41,7 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+app.add_middleware(NoStoreApiMiddleware)  # per-user API data: never kept in browser caches
 
 for api_router in (
     router, search_router, history_router, auth_router, user_router, admin_router, password_reset_router,
