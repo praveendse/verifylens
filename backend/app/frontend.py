@@ -5,6 +5,19 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+# Vite puts a content hash in every file name under assets/, so a file's
+# content never changes: browsers may keep it for a year without asking again.
+IMMUTABLE = "public, max-age=31536000, immutable"
+
+
+class HashedAssets(StaticFiles):
+    """StaticFiles whose found files (200 and 304) get the long cache header."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = IMMUTABLE
+        return response
+
 
 def mount_frontend(app: FastAPI, dist: Path) -> bool:
     """Serve `dist` at "/". Returns False (and serves nothing) if not built.
@@ -17,9 +30,9 @@ def mount_frontend(app: FastAPI, dist: Path) -> bool:
 
     dist = dist.resolve()
 
-    # Vite puts hashed JS/CSS/images here; safe to cache for a long time.
+    # Hashed JS/CSS/images: cached for a year (see HashedAssets).
     if (dist / "assets").is_dir():
-        app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+        app.mount("/assets", HashedAssets(directory=dist / "assets"), name="assets")
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str):

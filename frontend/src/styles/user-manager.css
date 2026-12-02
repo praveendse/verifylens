@@ -22,7 +22,7 @@
   width: 100%;
   height: 46px;
   padding: 0 20px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--field-border);
   border-radius: var(--pill);
   background: var(--field);
   color: var(--text);

@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     # errors share an overall budget of twice this; see gemini_service.
     gemini_timeout_seconds: int = Field(default=75, ge=10, le=300)
     headless: bool = True
+    # Reuse a Gemini verdict for an identical check for 7 days (verdict_cache.py).
+    verdict_cache_enabled: bool = True
 
     # SQLite file (DATABASE_PATH). On a server, point this at a persistent
     # disk/volume that is backed up; see scripts/backup_db.py.
