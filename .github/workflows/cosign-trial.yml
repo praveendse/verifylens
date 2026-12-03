@@ -1,0 +1,130 @@
+# TEMPORARY, feat/cosign only; deleted before merge. Proves on the real GHCR and
+# Sigstore what the local lifecycle test cannot (it uses a key, not keyless):
+# keyless signing (DEP-26), the CI check (DEP-27) and the VM's exact check
+# function from deploy/remote-deploy.sh (DEP-30) against the private package,
+# and how GHCR stores the signature (DEP-32). Pushes one tiny throwaway image
+# (tag trial-cosign-<run id>); retention deletes it and its signature after 3 days.
+name: Cosign trial
+
+on:
+  push:
+    branches: [feat/cosign]
+    paths:
+      - .github/workflows/cosign-trial.yml
+      - deploy/ci/sign.sh
+      - deploy/ci/verify.sh
+      - deploy/remote-deploy.sh
+      - deploy/ci/retention.py
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      REGISTRY_USER: ${{ github.actor }}
+      REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+      # This trial workflow's own identity (the deploy workflow uses deploy.yml@refs/heads/main).
+      TRIAL_IDENTITY: ${{ github.server_url }}/${{ github.repository }}/.github/workflows/cosign-trial.yml@${{ github.ref }}
+      MAIN_IDENTITY: ${{ github.server_url }}/${{ github.repository }}/.github/workflows/deploy.yml@refs/heads/main
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+
+      - name: Registry login (temporary config)
+        run: |
+          echo "IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/verifylens" >> "$GITHUB_ENV"
+          install -m 700 -d "$RUNNER_TEMP/docker-config"
+          echo "DOCKER_CONFIG=$RUNNER_TEMP/docker-config" >> "$GITHUB_ENV"
+          printf '%s' "$REGISTRY_PASSWORD" |
+            docker --config "$RUNNER_TEMP/docker-config" login ghcr.io -u "$REGISTRY_USER" --password-stdin
+
+      - name: Push a throwaway image
+        id: push
+        run: |
+          mkdir trial && echo "$GITHUB_RUN_ID" > trial/run.txt
+          printf 'FROM scratch\nCOPY run.txt /run.txt\n' > trial/Dockerfile
+          tag="$IMAGE_REPO:trial-cosign-$GITHUB_RUN_ID"
+          docker build -q -t "$tag" trial
+          digest=$(docker push "$tag" | grep -o 'digest: sha256:[0-9a-f]\{64\}' | cut -d' ' -f2)
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "ref=$IMAGE_REPO@$digest" | tee -a "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Unsigned image is refused (CI check)
+        env:
+          REF: ${{ steps.push.outputs.ref }}
+        # `! cmd` does not trip `set -e`, hence the explicit if.
+        run: |
+          if SIGNER_IDENTITY="$TRIAL_IDENTITY" deploy/ci/verify.sh "$REF"; then
+            echo "::error::an unsigned image passed the check"; exit 1
+          fi
+          echo "Unsigned image refused (as expected)"
+
+      - name: Sign (keyless)
+        env:
+          REF: ${{ steps.push.outputs.ref }}
+        run: deploy/ci/sign.sh "$REF"
+
+      - name: CI check passes for this workflow's identity, fails for main's
+        env:
+          REF: ${{ steps.push.outputs.ref }}
+        run: |
+          SIGNER_IDENTITY="$TRIAL_IDENTITY" deploy/ci/verify.sh "$REF"
+          if SIGNER_IDENTITY="$MAIN_IDENTITY" deploy/ci/verify.sh "$REF"; then
+            echo "::error::a feature-branch signature passed as main"; exit 1
+          fi
+          echo "Signature from another workflow/branch refused (as expected)"
+
+      - name: VM check function (from remote-deploy.sh), private package
+        env:
+          REF: ${{ steps.push.outputs.ref }}
+        run: |
+          set -euo pipefail
+          eval "$(sed -n '/^verify_signature() {/,/^}/p' deploy/remote-deploy.sh)"
+          eval "$(grep -E '^(SIGNER_ISSUER|COSIGN_IMAGE)=' deploy/remote-deploy.sh)"
+          grep -q "^SIGNER_IDENTITY=$MAIN_IDENTITY\$" deploy/remote-deploy.sh   # VM constant == workflow identity
+          SIGNER_KEY='' REGISTRY_INSECURE='' DOCKER_TMP=$DOCKER_CONFIG
+          SIGNER_IDENTITY=$TRIAL_IDENTITY verify_signature "$REF" && echo "VM check: trial identity accepted"
+          if SIGNER_IDENTITY=$MAIN_IDENTITY verify_signature "$REF"; then
+            echo "::error::VM check accepted a non-main signature"; exit 1
+          fi
+          echo "VM check: main identity refused (as expected)"
+          empty=$(mktemp -d)
+          if DOCKER_TMP=$empty SIGNER_IDENTITY=$TRIAL_IDENTITY verify_signature "$REF"; then
+            echo "::error::private package readable without login?"; exit 1
+          fi
+          echo "VM check: fails closed without registry login (as expected)"
+
+      - name: How GHCR stores the signature (evidence for DEP-32)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          sigtag="sha256-${DIGEST#sha256:}"
+          python3 - "$DIGEST" "$sigtag" <<'EOF'
+          import json, os, sys, urllib.request
+          digest, sigtag = sys.argv[1:]
+          owner = os.environ["GITHUB_REPOSITORY_OWNER"]
+          req = urllib.request.Request(f"https://api.github.com/users/{owner}/packages/container/verifylens/versions?per_page=20",
+              headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "Accept": "application/vnd.github+json"})
+          for v in json.load(urllib.request.urlopen(req)):
+              tags = v["metadata"]["container"]["tags"]
+              if v["name"] == digest or sigtag in tags or not tags:
+                  print(v["created_at"], v["name"][:19], tags)
+          EOF
+          python3 deploy/ci/retention.py --backend ghcr --repo "$IMAGE_REPO" --keep 5 --grace-days 3 --dry-run |
+            jq -c '{versions, keep: [.keep[] | {d: .digest[:19], reason, tags}], delete: [.delete[] | {d: .digest[:19], tags}]}'
+
+      - name: Registry logout
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/docker-config"
