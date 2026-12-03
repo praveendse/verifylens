@@ -9,7 +9,9 @@
 # temporary login config, deleted on every exit). Spec: docs/specs/deploy-pipeline.md
 #
 # 1. Fast-forwards the checkout to <commit-sha> (compose file, this script)
-# 2. Pulls <image@digest> (never builds) and checks its revision and build-id labels
+# 2. Verifies that <image@digest> is signed by this repository's main pipeline
+#    (Cosign keyless), then pulls it (never builds) and checks its revision and
+#    build-id labels
 # 3. Tags it verifylens:latest and updates the container (no restart if already running)
 # 4. Waits for Docker's health check; if it never turns healthy, restores the
 #    previous image and code
@@ -31,6 +33,18 @@ STATE_DIR=${VERIFYLENS_STATE_DIR:-$HOME/.local/state/verifylens}
 KEEP=${VERIFYLENS_KEEP:-3}
 HEALTH_TIMEOUT_SECONDS=${VERIFYLENS_HEALTH_TIMEOUT:-180}
 DEPLOY_ENV=${VERIFYLENS_DEPLOY_ENV:-/etc/verifylens/deploy.env}
+
+# Signature policy (DEP-27, DEP-30): signed by deploy.yml on main of this repository,
+# certificate from GitHub Actions OIDC, entry in the transparency log. Must match
+# SIGNER_IDENTITY in .github/workflows/deploy.yml.
+SIGNER_IDENTITY=https://github.com/praveendse/verifylens/.github/workflows/deploy.yml@refs/heads/main
+SIGNER_ISSUER=https://token.actions.githubusercontent.com
+# Official Cosign v3.1.6 image, pinned by digest (Sigstore-signed; checked 2026-12-03).
+COSIGN_IMAGE=ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769
+# Test mode, lifecycle.sh only (DEP-33): a public key instead of the pipeline identity,
+# and a local http registry. The workflow never sets these.
+SIGNER_KEY=${VERIFYLENS_SIGNER_KEY:-}
+REGISTRY_INSECURE=${VERIFYLENS_REGISTRY_INSECURE:-}
 
 if [[ ! $TARGET =~ ^[a-z0-9.:_/-]+@sha256:[0-9a-f]{64}$ ]]; then
   echo "::error::image must be <repository>@sha256:<digest>, got '${TARGET}'"
@@ -67,6 +81,26 @@ RELEASES=$STATE_DIR/releases.tsv
 
 image_id() { docker image inspect -f '{{.Id}}' "$1" 2>/dev/null || true; }
 running_id() { docker inspect -f '{{.Image}}' "$CONTAINER" 2>/dev/null || true; }
+
+verify_signature() { # DEP-30: 0 only if <image@digest> passes the signature policy
+  local ref=$1
+  local -a policy mounts=(-v "$DOCKER_TMP:/docker-config:ro") net=()
+  if [[ -n $SIGNER_KEY ]]; then
+    policy=(--key /signer.pub --insecure-ignore-tlog=true)
+    mounts+=(-v "$SIGNER_KEY:/signer.pub:ro")
+  else
+    policy=(--certificate-identity "$SIGNER_IDENTITY" --certificate-oidc-issuer "$SIGNER_ISSUER")
+  fi
+  if [[ $REGISTRY_INSECURE == 1 ]]; then
+    policy+=(--allow-http-registry)
+    net=(--network host)
+  fi
+  # As this user (reads the 700 login dir), read-only, no capabilities. stdout is
+  # the verified payload (JSON); the checks performed go to stderr.
+  docker run --rm --read-only --tmpfs /tmp:rw,size=64m --cap-drop ALL --security-opt no-new-privileges \
+    --user "$(id -u):$(id -g)" -e HOME=/tmp -e DOCKER_CONFIG=/docker-config "${net[@]}" "${mounts[@]}" \
+    "$COSIGN_IMAGE" verify "${policy[@]}" "$ref" >/dev/null
+}
 
 wait_healthy() { # 0 when healthy and running <image id>
   local want=$1 deadline=$((SECONDS + HEALTH_TIMEOUT_SECONDS)) status
@@ -114,18 +148,29 @@ git fetch --quiet origin main
 # --ff-only: refuses (instead of overwriting) if the VM checkout has diverged.
 git merge --ff-only --quiet "$SHA"
 
-# Pull by digest unless this exact image is already here (rollback, re-run).
-if [[ -z $(image_id "$TARGET") ]]; then
-  DOCKER_TMP=$(mktemp -d)
-  chmod 700 "$DOCKER_TMP"
-  if [[ -n $REGISTRY_TOKEN ]]; then
-    printf '%s' "$REGISTRY_TOKEN" |
-      docker --config "$DOCKER_TMP" login "$REGISTRY_HOST" -u "$REGISTRY_USER" --password-stdin >/dev/null
-  fi
-  docker --config "$DOCKER_TMP" pull --quiet "$TARGET"
-  drop_login
+# Temporary registry login (DEP-11), for the signature check and the pull.
+DOCKER_TMP=$(mktemp -d)
+chmod 700 "$DOCKER_TMP"
+if [[ -n $REGISTRY_TOKEN ]]; then
+  printf '%s' "$REGISTRY_TOKEN" |
+    docker --config "$DOCKER_TMP" login "$REGISTRY_HOST" -u "$REGISTRY_USER" --password-stdin >/dev/null
 fi
 unset REGISTRY_TOKEN
+
+# Signed by this repository's main pipeline (DEP-30)? Checked before the image is
+# pulled or used, also when it is already here (rollback, re-run).
+echo "Verifying the signature of ${TARGET}"
+if ! verify_signature "$TARGET"; then
+  echo "::error::${TARGET} is not signed by ${SIGNER_KEY:-$SIGNER_IDENTITY}. Not deploying it."
+  false
+fi
+echo "Signature OK."
+
+# Pull by digest unless this exact image is already here (rollback, re-run).
+if [[ -z $(image_id "$TARGET") ]]; then
+  docker --config "$DOCKER_TMP" pull --quiet "$TARGET"
+fi
+drop_login
 
 # The image must be the one CI built and tested (DEP-14).
 NEW_ID=$(image_id "$TARGET")
