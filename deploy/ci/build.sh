@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Build the image once, or reuse the already-verified image with the same inputs.
-# Spec: DEP-01 to DEP-04.
+# Spec: DEP-01 to DEP-04, DEP-26.
 #
 # Env in:  REPO (e.g. ghcr.io/owner/verifylens), GIT_SHA (full), RUN_ID, RUN_ATTEMPT,
 #          GIT_REF (optional), FORCE_REBUILD (true/false),
-#          REGISTRY_USER/REGISTRY_PASSWORD (read-only lookup of the inputs tag)
+#          REGISTRY_USER/REGISTRY_PASSWORD (read-only lookup of the inputs tag),
+#          BUILD_CACHE_FROM/BUILD_CACHE_TO (optional, both or neither: BuildKit
+#          cache specs, e.g. type=gha,...; adds deploy/ci/compose.cache.yml)
 # Outputs: build_id, tag, image, inputs_hash, reused (true/false), reuse_digest
 # shellcheck source=deploy/ci/lib.sh
 source "$(dirname "$0")/lib.sh"
@@ -38,8 +40,22 @@ out reused false
 out reuse_digest ""
 
 BUILD_CREATED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+# SECURITY_REFRESH: the Debian update step re-runs when the week changes, even
+# when its layer is cached (Dockerfile, DEP-26).
 export BUILD_IMAGE="$REPO:$tag" BUILD_TAG="$tag" BUILD_ID="$build_id" INPUTS_HASH="$inputs_hash" \
-       BUILD_CREATED GIT_SHA RUN_ID RUN_ATTEMPT GIT_REF="${GIT_REF:-unknown}"
+       BUILD_CREATED GIT_SHA RUN_ID RUN_ATTEMPT GIT_REF="${GIT_REF:-unknown}" SECURITY_REFRESH="$week"
+
+compose=(docker compose -f docker-compose.yml -f "$CI_DIR/compose.build.yml")
+build_opts=()
+if [[ -n ${BUILD_CACHE_FROM:-} || -n ${BUILD_CACHE_TO:-} ]]; then
+  : "${BUILD_CACHE_FROM:?set both BUILD_CACHE_FROM and BUILD_CACHE_TO}" "${BUILD_CACHE_TO:?set both}"
+  compose+=(-f "$CI_DIR/compose.cache.yml")
+  echo "Layer cache: from ${BUILD_CACHE_FROM%%,*}, to ${BUILD_CACHE_TO%%,*}"
+fi
+# A forced rebuild ignores cached layers too (fresh Debian packages mid-week);
+# the cache is still written, so the next build starts from the fresh layers.
+if [[ ${FORCE_REBUILD:-false} == true ]]; then build_opts+=(--no-cache); fi
+
 echo "Building $BUILD_IMAGE"
-docker compose -f docker-compose.yml -f "$CI_DIR/compose.build.yml" build app
+"${compose[@]}" build "${build_opts[@]}" app
 docker image inspect -f '{{json .Config.Labels}}' "$BUILD_IMAGE"

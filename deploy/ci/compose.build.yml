@@ -6,6 +6,7 @@ services:
     build:
       args:
         VCS_REF: ${GIT_SHA:?}
+        SECURITY_REFRESH: ${SECURITY_REFRESH:?SECURITY_REFRESH is set by build.sh}
       labels:
         org.opencontainers.image.version: ${BUILD_TAG:?}
         org.opencontainers.image.created: ${BUILD_CREATED:?}

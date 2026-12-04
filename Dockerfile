@@ -37,6 +37,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app/backend
 COPY backend/requirements-prod.txt .
 
+# CI keeps a layer cache between builds (deploy/ci/compose.cache.yml). Without
+# this, the step below would stay cached and stop picking up Debian fixes.
+# deploy/ci/build.sh passes the ISO week, so it re-runs at least once a week.
+# Local builds keep the default value and Docker's usual cache.
+ARG SECURITY_REFRESH=local
+
 # Root only for what needs it: apt (libatomic1 + Chromium's system libraries).
 # --only-shell: headless runs use chrome-headless-shell; full Chrome (414 MB) is unused.
 # --only-binary: pip installs wheels only, so no package build script runs as root.
@@ -47,7 +53,8 @@ COPY backend/requirements-prod.txt .
 # built image is what gets tested and deployed, so this does not make deploys
 # less reproducible; it only makes the next build pick up newer fixes.
 # hadolint ignore=DL3008
-RUN apt-get update \
+RUN echo "Debian security refresh: ${SECURITY_REFRESH}" \
+ && apt-get update \
  && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends libatomic1 \
  && python -m venv "$VIRTUAL_ENV" \
