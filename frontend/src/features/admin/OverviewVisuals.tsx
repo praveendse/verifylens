@@ -56,13 +56,11 @@ export function MiniDonut({ parts, label }: { parts: Part[]; label: string }) {
 }
 
 export function DetailList({ rows }: { rows: Part[] }) {
-  // No swatches at all (e.g. "Busiest day"): drop the swatch column so rows aren't indented.
-  const plain = rows.every(r => !r.color && !r.track);
   return (
-    <ul className={`ov-details${plain ? ' is-plain' : ''}`}>
+    <ul className="ov-details">
       {rows.map(r => (
         <li key={r.key} className={r.value ? '' : 'is-empty'}>
-          {plain ? null : r.color ? (
+          {r.color ? (
             <span className="activity-swatch" style={{ background: r.color }} />
           ) : (
             <span className={r.track ? 'activity-swatch is-blank' : ''} />
@@ -73,41 +71,6 @@ export function DetailList({ rows }: { rows: Part[] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Daily columns under a headline number; the last column (today) is full strength. */
-export function Sparkline({ values, labels, label }: { values: number[]; labels: string[]; label: string }) {
-  const max = Math.max(1, ...values);
-  const W = 100;
-  const H = 30;
-  const gap = 3;
-  const w = (W - gap * (values.length - 1)) / values.length;
-  return (
-    <svg
-      className="ov-spark"
-      viewBox={`0 0 ${W} ${H}`}
-      preserveAspectRatio="none"
-      role="img"
-      aria-label={`${label}: ${values.map((v, i) => `${labels[i]} ${v}`).join(', ')}`}
-    >
-      {values.map((v, i) => {
-        const h = v ? Math.max(2, (v / max) * H) : 1;
-        return (
-          <rect
-            key={`${labels[i]}-${i}`}
-            x={i * (w + gap)}
-            y={H - h}
-            width={w}
-            height={h}
-            rx={1.5}
-            className={i === values.length - 1 ? 'is-current' : v ? '' : 'is-zero'}
-          >
-            <title>{`${labels[i]}: ${v}`}</title>
-          </rect>
-        );
-      })}
-    </svg>
   );
 }
 

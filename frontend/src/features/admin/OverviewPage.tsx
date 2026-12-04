@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { AdminOverview } from '@/api/types';
@@ -8,31 +8,12 @@ import { PageHeading } from '@/components/PageHeading';
 import { StatsDonut } from '@/components/StatsDonut';
 import { displayName, errorText, initials, plural, timeAgo } from '@/lib/format';
 import { ActivityChart } from './ActivityChart';
-import { BarList, DetailList, MiniDonut, Sparkline, type Part } from './OverviewVisuals';
+import { BarList, DetailList, MiniDonut, type Part } from './OverviewVisuals';
 import { useAdminOverview } from './queries';
 import '@/styles/admin-overview.css';
 
 const FAILURES_SHOWN = 3;
 const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : null);
-const shortDay = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' });
-
-function Delta({ now, before, days }: { now: number; before: number; days: number }) {
-  // No percentage change from zero: state the earlier count instead.
-  if (!before) return <span className="ov-delta">vs 0 in the previous {days} days</span>;
-  const change = Math.round(((now - before) / before) * 100);
-  if (change === 0) return <span className="ov-delta">Same as the previous {days} days</span>;
-  const up = change > 0;
-  const Icon = up ? ArrowUpRight : ArrowDownRight;
-  return (
-    <span className={`ov-delta ${up ? 'is-up' : 'is-down'}`}>
-      <Icon size={14} aria-hidden="true" />
-      {up ? '+' : '−'}
-      {Math.abs(change)}% vs previous {days} days
-    </span>
-  );
-}
-
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section className="ov-section" aria-labelledby={id}>
@@ -44,33 +25,33 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-interface TileProps {
+interface RingStatProps {
   title: string;
   /** Second line under the title: the period the numbers cover. */
   period: string;
   value: string;
-  ring?: ReactNode;
-  visual?: ReactNode;
-  details?: ReactNode;
-  children?: ReactNode;
+  ring: ReactNode;
+  details: ReactNode;
+  /** Short caption under the number, inside the ring. */
+  children: ReactNode;
 }
 
-function Tile({ title, period, value, ring, visual, details, children }: TileProps) {
+/** One column of the glance card: the number and its caption sit centred inside the ring. */
+function RingStat({ title, period, value, ring, details, children }: RingStatProps) {
   return (
-    <div className={`ov-tile${ring ? ' has-ring' : ''}`}>
+    <div className="ov-stat">
       <header className="ov-tile-head">
         <h3>{title}</h3>
         <p>{period}</p>
       </header>
-      <div className="ov-tile-body">
+      <div className="ov-ring-wrap">
         {ring}
-        <div className="ov-tile-main">
+        <div className="ov-ring-center">
           <strong className="ov-tile-value">{value}</strong>
-          {children && <span className="ov-tile-sub">{children}</span>}
+          <span className="ov-ring-caption">{children}</span>
         </div>
       </div>
-      {visual}
-      {details && <div className="ov-tile-foot">{details}</div>}
+      <div className="ov-tile-foot">{details}</div>
     </div>
   );
 }
@@ -124,7 +105,7 @@ export function OverviewPage() {
 /** Pure presentation of the numbers: easy to test with a fixture, no fetching. */
 export function OverviewBody({ data }: { data: AdminOverview }) {
   const [allFailures, setAllFailures] = useState(false);
-  const { users, last_period: last, previous_period: prev, kpi_days: kpiDays, trend_days: trendDays } = data;
+  const { users, last_period: last, kpi_days: kpiDays, trend_days: trendDays } = data;
   const completed = last.match + last.no_match;
   const successRate = pct(completed, last.total);
   const activeAccounts = users.total - users.inactive;
@@ -142,14 +123,6 @@ export function OverviewBody({ data }: { data: AdminOverview }) {
   );
   const outcomeStats = { ...outcome30, completed: outcome30.match + outcome30.no_match };
   const trendTotal = outcome30.match + outcome30.no_match + outcome30.error + outcome30.other;
-
-  const week = data.daily.slice(-kpiDays);
-  const weekTotals = week.map(d => d.match + d.no_match + d.error + d.other);
-  const busiest = weekTotals.some(Boolean)
-    ? week
-        .map((d, i) => ({ date: d.date, total: weekTotals[i] ?? 0 }))
-        .reduce((a, b) => (b.total > a.total ? b : a))
-    : null;
 
   const accountParts: Part[] = [
     { key: 'user', label: 'Users', value: users.active_users, color: 'var(--viz-role-user)' },
@@ -183,60 +156,36 @@ export function OverviewBody({ data }: { data: AdminOverview }) {
   return (
     <>
       <Section id="ov-glance-title" title="At a glance">
-        <div className="ov-tiles">
-          <Tile
-            title="Team"
-            period="All accounts"
-            value={users.total.toLocaleString()}
-            ring={<MiniDonut label="Accounts" parts={accountParts} />}
-            details={<DetailList rows={accountParts} />}
-          >
-            {plural(users.total, 'account', 'accounts')}
-          </Tile>
-          <Tile
-            title="Searches"
-            period={`Last ${kpiDays} days`}
-            value={last.total.toLocaleString()}
-            visual={
-              <Sparkline
-                values={weekTotals}
-                labels={week.map(d => shortDay(d.date))}
-                label={`Searches per day, last ${kpiDays} days`}
-              />
-            }
-            details={
-              <DetailList
-                rows={[
-                  {
-                    key: 'busiest',
-                    label: busiest ? `Busiest · ${shortDay(busiest.date)}` : 'Busiest day',
-                    value: busiest ? busiest.total : 0,
-                  },
-                  { key: 'avg', label: 'Daily average', value: Math.round((last.total / kpiDays) * 10) / 10 },
-                ]}
-              />
-            }
-          >
-            <Delta now={last.total} before={prev.total} days={kpiDays} />
-          </Tile>
-          <Tile
-            title="Success rate"
-            period={`Last ${kpiDays} days`}
-            value={successRate == null ? '—' : `${successRate}%`}
-            ring={<MiniDonut label="Searches" parts={successParts} />}
-            details={<DetailList rows={successParts} />}
-          >
-            of {last.total.toLocaleString()} {plural(last.total, 'search', 'searches')}
-          </Tile>
-          <Tile
-            title="Active users"
-            period={`Last ${kpiDays} days`}
-            value={last.active_users.toLocaleString()}
-            ring={<MiniDonut label="Active accounts" parts={activityParts} />}
-            details={<DetailList rows={activityParts.map(p => (p.track ? { ...p, color: null } : p))} />}
-          >
-            of {activeAccounts} active {plural(activeAccounts, 'account', 'accounts')}
-          </Tile>
+        <div className="ov-glance">
+          <div className="ov-glance-stats">
+            <RingStat
+              title="Team"
+              period="All accounts"
+              value={users.total.toLocaleString()}
+              ring={<MiniDonut label="Accounts" parts={accountParts} />}
+              details={<DetailList rows={accountParts} />}
+            >
+              {plural(users.total, 'account', 'accounts')}
+            </RingStat>
+            <RingStat
+              title="Success rate"
+              period={`Last ${kpiDays} days`}
+              value={successRate == null ? '—' : `${successRate}%`}
+              ring={<MiniDonut label="Searches" parts={successParts} />}
+              details={<DetailList rows={successParts} />}
+            >
+              of {last.total.toLocaleString()} {plural(last.total, 'search', 'searches')}
+            </RingStat>
+            <RingStat
+              title="Active users"
+              period={`Last ${kpiDays} days`}
+              value={last.active_users.toLocaleString()}
+              ring={<MiniDonut label="Active accounts" parts={activityParts} />}
+              details={<DetailList rows={activityParts.map(p => (p.track ? { ...p, color: null } : p))} />}
+            >
+              of {activeAccounts} active
+            </RingStat>
+          </div>
         </div>
       </Section>
 
