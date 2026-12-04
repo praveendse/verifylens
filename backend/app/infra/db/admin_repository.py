@@ -9,7 +9,7 @@ from datetime import datetime
 from sqlalchemy import case, func
 from sqlmodel import Session, select
 
-from app.infra.db.models import SearchRecord, User
+from app.infra.db.models import GeminiCall, SearchRecord, User
 
 
 def _outcome():
@@ -116,3 +116,59 @@ class AdminRepository:
             .group_by(cause)
         )
         return self.session.exec(statement).all()
+
+    def get_gemini_cost(self, since: datetime) -> list[tuple[str, float, int, int, int]]:
+        """(part, cost, requests, failed, unpriced) since the given time.
+
+        part: "wasted" (answers rejected by our checks), "super" (Super mode)
+        or "standard". Rows saved before mode/accepted existed count as standard.
+        """
+        part = case(
+            (GeminiCall.accepted == False, "wasted"),  # noqa: E712
+            (GeminiCall.mode == "thorough", "super"),
+            else_="standard",
+        )
+        statement = (
+            select(
+                part,
+                func.coalesce(func.sum(GeminiCall.cost_usd), 0.0),
+                func.count(),
+                func.coalesce(func.sum(case((GeminiCall.ok == False, 1), else_=0)), 0),  # noqa: E712
+                func.coalesce(func.sum(case(
+                    ((GeminiCall.ok == True) & GeminiCall.cost_usd.is_(None), 1), else_=0)), 0),  # noqa: E712
+            )
+            .where(GeminiCall.created_at >= since)
+            .group_by(part)
+        )
+        return self.session.exec(statement).all()
+
+    def get_gemini_cost_per_search(self, since: datetime) -> list[tuple[str | None, float, int]]:
+        """(mode, cost, searches) for requests made by a search, by mode."""
+        statement = (
+            select(
+                GeminiCall.mode,
+                func.coalesce(func.sum(GeminiCall.cost_usd), 0.0),
+                func.count(func.distinct(GeminiCall.search_id)),
+            )
+            .where(GeminiCall.created_at >= since, GeminiCall.search_id.is_not(None))
+            .group_by(GeminiCall.mode)
+        )
+        return self.session.exec(statement).all()
+
+    def get_cache_hits(self, since: datetime) -> list[tuple[str | None, int]]:
+        """(mode, searches) answered from the verdict cache, by mode."""
+        statement = (
+            select(SearchRecord.verification_mode, func.count())
+            .where(SearchRecord.created_at >= since, SearchRecord.verdict_cached == True)  # noqa: E712
+            .group_by(SearchRecord.verification_mode)
+        )
+        return self.session.exec(statement).all()
+
+    def sum_gemini_cost(self, since: datetime) -> float:
+        statement = select(func.coalesce(func.sum(GeminiCall.cost_usd), 0.0)).where(
+            GeminiCall.created_at >= since)
+        return self.session.exec(statement).one()
+
+    def first_gemini_call(self) -> datetime | None:
+        """When usage recording started (the oldest row kept)."""
+        return self.session.exec(select(func.min(GeminiCall.created_at))).one()

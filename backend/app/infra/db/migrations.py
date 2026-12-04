@@ -24,6 +24,11 @@ ADDED_COLUMNS = (
     ("searchrecord", "label_check", "TEXT"),
     ("searchrecord", "needs_review", "BOOLEAN"),
     ("searchrecord", "verification_mode", "TEXT"),
+    ("searchrecord", "verdict_cached", "BOOLEAN"),
+    ("geminicall", "mode", "TEXT"),
+    ("geminicall", "accepted", "BOOLEAN"),
+    ("geminicall", "search_id", "INTEGER"),
+    ("geminicall", "cost_usd", "REAL"),
 )
 
 
@@ -38,6 +43,7 @@ def upgrade_schema(engine: Engine) -> list[str]:
                 conn.execute(text(f'ALTER TABLE "{table}" ADD COLUMN {column} {definition}'))
                 added.append(f"{table}.{column}")
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_searchrecord_user_id ON searchrecord(user_id)"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_geminicall_search_id ON geminicall(search_id)"))
         # Same name as the Index in models.User, so new and upgraded databases match.
         conn.execute(text('CREATE UNIQUE INDEX IF NOT EXISTS ux_user_email ON "user"(email)'))
     if added:

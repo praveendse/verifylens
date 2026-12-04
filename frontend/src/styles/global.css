@@ -64,6 +64,12 @@
      with a lighter step of the same hue as the meter track. */
   --viz-series: #2f6b3a;
   --viz-track: rgba(47, 107, 58, 0.14);
+  /* Gemini cost split (admin overview). Validated on the card colour, all
+     pairs: colour-blind ΔE ≥ 16.1, normal ΔE ≥ 26.8. Wasted is low contrast
+     (1.9:1), so the legend always shows labels and amounts. */
+  --viz-cost-standard: #2f7d3f;
+  --viz-cost-super: #8a63c4;
+  --viz-cost-wasted: #e39a1e;
 
   --pill: 999px; /* buttons, inputs, badges, single-line boxes */
   --r-card: 28px; /* large multi-line cards and panels */
@@ -394,6 +400,19 @@ h3 {
 }
 .outline-button:active:not(:disabled) {
   box-shadow: var(--btn-soft-shadow-active);
+}
+/* i button (InfoPopover): a small circle in the outline-button style. */
+.outline-button.info-button {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+}
+.outline-button[aria-expanded='true'] {
+  background: var(--btn-soft-hover);
+  border-color: var(--btn-soft-border-hover);
+  color: var(--forest);
 }
 .icon-button,
 .mobile-menu-close {
@@ -2484,26 +2503,6 @@ html:has(.record-dialog[open]) {
 .mode-info-anchor {
   position: relative;
 }
-.mode-info-button {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--muted);
-  cursor: pointer;
-}
-.mode-info-button:hover,
-.mode-info-button[aria-expanded='true'] {
-  color: var(--forest);
-  border-color: var(--ink);
-}
-.mode-info-button:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
 .mode-info {
   position: absolute;
   z-index: 30;
@@ -2584,6 +2583,25 @@ html:has(.record-dialog[open]) {
 .search-surface {
   position: relative;
   z-index: 5;
+}
+.mode-info-text {
+  margin: 0;
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.mode-info-text strong {
+  font-variant-numeric: tabular-nums;
+}
+/* Near a card's right edge: the panel's right edge lines up with the button. */
+@media (min-width: 641px) {
+  .mode-info.is-end {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
 }
 /* Phones: span the panel across the card instead of hanging off the small i button. */
 @media (max-width: 640px) {
