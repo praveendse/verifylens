@@ -110,7 +110,7 @@
 .ov-ring-wrap {
   container-type: inline-size;
   position: relative;
-  width: min(100%, 190px);
+  width: min(100%, 160px);
   aspect-ratio: 1;
 }
 .ov-ring-wrap .ov-ring {
