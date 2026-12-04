@@ -110,7 +110,7 @@
 .ov-ring-wrap {
   container-type: inline-size;
   position: relative;
-  width: min(100%, 260px);
+  width: min(100%, 190px);
   aspect-ratio: 1;
 }
 .ov-ring-wrap .ov-ring {
@@ -129,10 +129,10 @@
   text-align: center;
 }
 .ov-ring-center .ov-tile-value {
-  font-size: clamp(22px, 13cqi, 34px);
+  font-size: clamp(22px, 16cqi, 30px);
 }
 .ov-ring-caption {
-  font-size: clamp(11px, 5cqi, 13px);
+  font-size: clamp(11px, 6.6cqi, 12.5px);
   line-height: 1.25;
   color: var(--subtle);
 }
