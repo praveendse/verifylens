@@ -103,26 +103,20 @@
 .ov-stat .ov-tile-head {
   text-align: center;
 }
-/* Detail rows span the column; rings are the same height, so the rows start level. */
-.ov-stat .ov-tile-foot {
-  align-self: stretch;
-}
 .ov-ring-wrap {
   position: relative;
-  width: 132px;
-  height: 132px;
+  width: 260px;
+  height: 260px;
 }
 .ov-ring-wrap .ov-ring {
   width: 100%;
   height: 100%;
 }
-.ov-ring-wrap .ov-ring circle {
-  stroke-width: 6;
-}
-/* The number and its caption sit inside the ring, centred. */
+/* Number, caption and counts sit inside the ring, centred. The inset keeps
+   the widest rows (top and bottom of the block) clear of the ring. */
 .ov-ring-center {
   position: absolute;
-  inset: 0;
+  inset: 18%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -131,14 +125,23 @@
   text-align: center;
 }
 .ov-ring-center .ov-tile-value {
-  font-size: 28px;
+  font-size: 30px;
 }
-/* Narrower than the ring's hole, so a long caption wraps instead of touching the ring. */
 .ov-ring-caption {
-  max-width: 76px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.25;
   color: var(--subtle);
+}
+.ov-ring-center .ov-details {
+  align-self: stretch;
+  gap: 5px;
+  margin-top: 8px;
+  padding-top: 10px;
+  font-size: 12px;
+  text-align: left;
+}
+.ov-ring-center .ov-details small {
+  font-size: 11px;
 }
 /* Title + period above the number. */
 .ov-tile-head h3 {
@@ -290,7 +293,7 @@
 /* Glance visuals: ring + exact counts, day columns -------------------------- */
 .ov-ring circle {
   fill: none;
-  stroke-width: 9;
+  stroke-width: 4;
 }
 .ov-ring-track {
   stroke: var(--viz-track);
@@ -545,15 +548,28 @@
   .ov-stat {
     padding: 22px 18px 20px;
   }
+  /* Three columns get narrow here: smaller ring, tighter text inside it. */
   .ov-ring-wrap {
-    width: 116px;
-    height: 116px;
+    width: 216px;
+    height: 216px;
+  }
+  .ov-ring-center {
+    inset: 17%;
   }
   .ov-ring-center .ov-tile-value {
     font-size: 24px;
   }
   .ov-ring-caption {
-    max-width: 64px;
+    font-size: 11px;
+  }
+  .ov-ring-center .ov-details {
+    gap: 3px;
+    margin-top: 5px;
+    padding-top: 6px;
+    font-size: 11px;
+  }
+  .ov-ring-center .ov-details small {
+    font-size: 10px;
   }
   .ov-pair,
   .ov-split {
@@ -571,14 +587,26 @@
   }
   /* One stat per row leaves room for the full-size ring again. */
   .ov-ring-wrap {
-    width: 132px;
-    height: 132px;
+    width: 260px;
+    height: 260px;
+  }
+  .ov-ring-center {
+    inset: 18%;
   }
   .ov-ring-center .ov-tile-value {
-    font-size: 28px;
+    font-size: 30px;
   }
   .ov-ring-caption {
-    max-width: 76px;
+    font-size: 12px;
+  }
+  .ov-ring-center .ov-details {
+    gap: 5px;
+    margin-top: 8px;
+    padding-top: 10px;
+    font-size: 12px;
+  }
+  .ov-ring-center .ov-details small {
+    font-size: 11px;
   }
   .ov-card {
     padding: 20px;
