@@ -6,7 +6,7 @@ import '@/styles/stats-donut.css';
 /* Ring geometry in a 140-unit box: thin and near the edge, leaving a wide hole
    for the total inside it. */
 const R = 62;
-const STROKE = 8;
+const STROKE = 9.4; // about 11.5 px at the 170 px ring size
 const C = 2 * Math.PI * R;
 const GAP = 2.5;
 const pct = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);

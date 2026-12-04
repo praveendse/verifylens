@@ -300,9 +300,10 @@
 }
 
 /* Glance visuals: ring + exact counts, day columns -------------------------- */
+/* 4.75 of 64 units: about 12 px at the 160 px ring size. */
 .ov-ring circle {
   fill: none;
-  stroke-width: 4;
+  stroke-width: 4.75;
 }
 .ov-ring-track {
   stroke: var(--viz-track);
