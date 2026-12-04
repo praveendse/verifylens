@@ -1,0 +1,11 @@
+# CI layer cache (spec DEP-26). Added by deploy/ci/build.sh only when
+# BUILD_CACHE_FROM and BUILD_CACHE_TO are set (the deploy workflow sets both).
+# Unchanged layers (Debian packages, pip, Chromium, npm ci) are then reused, so
+# they keep their digests: publish uploads and the VM downloads only what changed.
+services:
+  app:
+    build:
+      cache_from:
+        - ${BUILD_CACHE_FROM:?}
+      cache_to:
+        - ${BUILD_CACHE_TO:?}
