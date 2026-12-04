@@ -1,5 +1,6 @@
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,7 @@ from app.api.dependencies import get_pipeline_service
 from app.infra.db.database import get_session
 from app.infra.db.models import SearchRecord, User
 from app.dto.models import ArticleDTO, LabelCheckResult, VerificationDTO
+from app.services import gemini_usage
 from app.services.pipeline_service import PipelineResult
 from security.passwords import hash_password
 
@@ -26,6 +28,8 @@ class FakePipeline:
         self.label_status = "agrees"
         self.review_reason = None
         self.modes = []
+        self.cached_at = None
+        self.search_ids = []  # the search each run's Gemini requests would be linked to
 
     def generate_with_details(
         self,
@@ -34,6 +38,7 @@ class FakePipeline:
         mode: str = "standard",
     ):
         self.modes.append(mode)
+        self.search_ids.append(gemini_usage._search_id.get())
         if self.fail:
             raise RuntimeError("Simulated pipeline failure")
 
@@ -65,6 +70,7 @@ class FakePipeline:
             # Like the real pipeline: the label check runs in super mode only
             labels=LabelCheckResult(status=self.label_status, matched_in=[]) if mode == "thorough" else None,
             review_reason=self.review_reason if mode == "thorough" else None,
+            verdict_cached_at=self.cached_at,
         )
 
 
@@ -160,6 +166,20 @@ def test_successful_search(test_setup):
 
         assert fields["born"] == "14 March 1879"
         assert fields["known for"] == "Relativity"
+
+
+def test_search_links_gemini_requests_and_saves_cache_use(test_setup):
+    client, engine, fake_pipeline = test_setup
+
+    fresh = client.post("/api/v1/search", json={"topic": "Albert Einstein"}).json()
+    fake_pipeline.cached_at = datetime.now(timezone.utc)
+    cached = client.post("/api/v1/search", json={"topic": "Albert Einstein"}).json()
+
+    assert fake_pipeline.search_ids == [fresh["id"], cached["id"]]
+    assert gemini_usage._search_id.get() is None  # reset after the search
+    with Session(engine) as session:
+        assert session.get(SearchRecord, fresh["id"]).verdict_cached is False
+        assert session.get(SearchRecord, cached["id"]).verdict_cached is True
 
 
 # Test 2: Pipeline error is saved

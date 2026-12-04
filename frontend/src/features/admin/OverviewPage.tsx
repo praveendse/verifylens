@@ -5,9 +5,9 @@ import type { AdminOverview } from '@/api/types';
 import { paths } from '@/app/paths';
 import { ErrorAlert } from '@/components/Feedback';
 import { PageHeading } from '@/components/PageHeading';
-import { StatsDonut } from '@/components/StatsDonut';
 import { displayName, errorText, initials, plural, timeAgo } from '@/lib/format';
 import { ActivityChart } from './ActivityChart';
+import { GeminiCostCard } from './GeminiCostCard';
 import { GlanceCarousel } from './GlanceCarousel';
 import { BarList, DetailList, MiniDonut, type Part } from './OverviewVisuals';
 import { useAdminOverview } from './queries';
@@ -114,17 +114,7 @@ export function OverviewBody({ data }: { data: AdminOverview }) {
   const idle = data.idle_users;
   const attention = idle.count > 0 || users.inactive > 0;
 
-  const outcome30 = data.daily.reduce(
-    (acc, d) => ({
-      match: acc.match + d.match,
-      no_match: acc.no_match + d.no_match,
-      error: acc.error + d.error,
-      other: acc.other + d.other,
-    }),
-    { match: 0, no_match: 0, error: 0, other: 0 },
-  );
-  const outcomeStats = { ...outcome30, completed: outcome30.match + outcome30.no_match };
-  const trendTotal = outcome30.match + outcome30.no_match + outcome30.error + outcome30.other;
+  const trendTotal = data.daily.reduce((sum, d) => sum + d.match + d.no_match + d.error + d.other, 0);
 
   const accountParts: Part[] = [
     { key: 'user', label: 'Users', value: users.active_users, color: 'var(--viz-role-user)' },
@@ -247,7 +237,7 @@ export function OverviewBody({ data }: { data: AdminOverview }) {
               <div className="table-empty">No searches in the last {trendDays} days.</div>
             )}
           </section>
-          <StatsDonut stats={outcomeStats} title={`Outcomes · ${trendDays} days`} compact />
+          <GeminiCostCard cost={data.gemini_cost} days={trendDays} />
         </div>
       </Section>
 

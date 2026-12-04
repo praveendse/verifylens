@@ -420,6 +420,7 @@ export interface components {
             recent_errors: components["schemas"]["RecentError"][];
             /** Error Causes */
             error_causes: components["schemas"]["ErrorCause"][];
+            gemini_cost: components["schemas"]["GeminiCost"];
         };
         /** Body_login_api_v1_auth_login_post */
         Body_login_api_v1_auth_login_post: {
@@ -499,6 +500,44 @@ export interface components {
             label: string;
             /** Count */
             count: number;
+        };
+        /**
+         * GeminiCost
+         * @description Estimated Gemini cost in USD (standard paid tier prices, see gemini_pricing).
+         *
+         *     Not the bill: free allowances, discounts and taxes are not visible here.
+         */
+        GeminiCost: {
+            /** Total Usd */
+            total_usd: number;
+            /** Standard Usd */
+            standard_usd: number;
+            /** Super Usd */
+            super_usd: number;
+            /** Wasted Usd */
+            wasted_usd: number;
+            /** Requests */
+            requests: number;
+            /** Failed */
+            failed: number;
+            /** Unpriced */
+            unpriced: number;
+            /** Searches */
+            searches: number;
+            /** Avg Per Search Usd */
+            avg_per_search_usd: number | null;
+            /** Cache Hits */
+            cache_hits: number;
+            /** Cache Saved Usd */
+            cache_saved_usd: number;
+            /** Month To Date Usd */
+            month_to_date_usd: number;
+            /** Month Projected Usd */
+            month_projected_usd: number;
+            /** Prices As Of */
+            prices_as_of: string;
+            /** Tracked Since */
+            tracked_since?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {

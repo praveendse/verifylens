@@ -135,6 +135,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Title with an action (info button) at its right. */
+.donut-head.has-action {
+  position: relative; /* phones: the info panel spans the header */
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+/* The card's backdrop-filter makes its own stacking context: lift the card
+   while its info panel is open, so the panel stays above the cards below. */
+.donut-card:has(.mode-info) {
+  position: relative;
+  z-index: 5;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .donut-seg,
   .donut-legend li {

@@ -16,6 +16,26 @@ describe('admin', () => {
     expect(within(attention).getByText('Taylor Editor')).toBeInTheDocument();
   });
 
+  it('shows the estimated Gemini cost, month projection and cache savings', async () => {
+    const { user } = renderApp('/admin');
+    const card = await screen.findByRole('region', { name: /gemini cost/i });
+    expect(within(card).getByText(/10 searches · \$0\.0031 each on average/)).toBeInTheDocument();
+    expect(
+      within(card).getByRole('img', {
+        name: 'Estimated Gemini cost $0.031: standard $0.012, super mode $0.018, wasted $0.0012.',
+      }),
+    ).toBeInTheDocument();
+    // Projection, cache savings and the price note sit behind the i button.
+    expect(within(card).queryByText('$12.40')).not.toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'About this cost estimate' }));
+    const info = within(card).getByRole('dialog', { name: 'About this estimate' });
+    expect(within(info).getByText('$12.40')).toBeInTheDocument(); // projected month
+    expect(within(info).getByText(/\(\$3\.10 so far\)/)).toBeInTheDocument();
+    expect(within(info).getByText(/\(4 searches\)/)).toBeInTheDocument(); // cache savings
+    await user.keyboard('{Escape}');
+    expect(within(card).queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('labels the at-a-glance buttons with the stat they go to', async () => {
     renderApp('/admin');
     await screen.findByRole('heading', { name: 'Team' });

@@ -7,6 +7,7 @@ from app.dto.admin_models import (
     AdminOverviewResponse,
     DailyActivity,
     ErrorCause,
+    GeminiCost,
     IdleUsers,
     PeriodCounts,
     RecentError,
@@ -16,6 +17,7 @@ from app.dto.admin_models import (
 )
 from app.infra.db.admin_repository import AdminRepository
 from app.infra.db.models import User
+from app.services.gemini_pricing import PRICES_AS_OF
 from app.services.search_errors import describe
 
 TREND_DAYS = 30        # activity chart, top users, idle accounts, error causes
@@ -71,6 +73,57 @@ def _user_brief(user: User) -> UserBrief:
     return UserBrief(id=user.id, username=user.username, full_name=user.full_name)
 
 
+def _month_projection(repository: AdminRepository, now: datetime, first: datetime | None) -> tuple[float, float]:
+    """(month to date, projected month total): the daily rate so far x days in the month.
+
+    The rate counts from when recording started if that was this month, and
+    from at least one day, so a single early search doesn't inflate it.
+    """
+    month_start = datetime.combine(now.date().replace(day=1), time.min, tzinfo=timezone.utc)
+    next_month = (month_start + timedelta(days=32)).replace(day=1)
+    to_date = repository.sum_gemini_cost(month_start)
+    start = max(month_start, first) if first else month_start
+    elapsed_days = max((now - start).total_seconds() / 86400, 1.0)
+    return to_date, to_date / elapsed_days * (next_month - month_start).days
+
+
+def _gemini_cost(repository: AdminRepository, since: datetime, now: datetime) -> GeminiCost:
+    parts = {"standard": 0.0, "super": 0.0, "wasted": 0.0}
+    requests = failed = unpriced = 0
+    for part, cost, n, n_failed, n_unpriced in repository.get_gemini_cost(since):
+        parts[part] += cost
+        requests, failed, unpriced = requests + n, failed + n_failed, unpriced + n_unpriced
+
+    # Average cost of one search per mode, to value the cache hits.
+    per_search: dict[str, tuple[float, int]] = {}
+    for mode, cost, n in repository.get_gemini_cost_per_search(since):
+        old_cost, old_n = per_search.get(mode or "standard", (0.0, 0))
+        per_search[mode or "standard"] = (old_cost + cost, old_n + n)
+    searches = sum(n for _, n in per_search.values())
+    linked_cost = sum(cost for cost, _ in per_search.values())
+    hits = repository.get_cache_hits(since)
+    saved = 0.0
+    for mode, n in hits:
+        cost, n_searches = per_search.get(mode or "standard", (0.0, 0))
+        if n_searches:
+            saved += n * cost / n_searches
+
+    first = repository.first_gemini_call()
+    if first is not None and first.tzinfo is None:
+        first = first.replace(tzinfo=timezone.utc)
+    to_date, projected = _month_projection(repository, now, first)
+    return GeminiCost(
+        total_usd=sum(parts.values()), standard_usd=parts["standard"],
+        super_usd=parts["super"], wasted_usd=parts["wasted"],
+        requests=requests, failed=failed, unpriced=unpriced,
+        searches=searches, avg_per_search_usd=linked_cost / searches if searches else None,
+        cache_hits=sum(n for _, n in hits), cache_saved_usd=saved,
+        month_to_date_usd=to_date, month_projected_usd=projected,
+        prices_as_of=PRICES_AS_OF,
+        tracked_since=_iso_utc(first) if first is not None and first > since else None,
+    )
+
+
 def get_admin_overview(session: Session) -> AdminOverviewResponse:
     repository = AdminRepository(session)
     now = datetime.now(timezone.utc)
@@ -108,4 +161,5 @@ def get_admin_overview(session: Session) -> AdminOverviewResponse:
             for rid, q, code, created, username in repository.get_recent_errors(RECENT_ERRORS)
         ],
         error_causes=_merge_causes(repository.get_error_causes(trend_start)),
+        gemini_cost=_gemini_cost(repository, trend_start, now),
     )
