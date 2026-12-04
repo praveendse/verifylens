@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { historyItems, normalUser } from '@/test/fixtures';
+import { adminUser, historyItems, normalUser } from '@/test/fixtures';
 import { renderApp } from '@/test/renderApp';
 import { API, server, signInAs } from '@/test/server';
 
@@ -14,6 +14,21 @@ describe('search history', () => {
     expect(within(table).getByText('Match verified')).toBeInTheDocument();
     expect(within(table).getByText('No match')).toBeInTheDocument();
     expect(within(table).getByText('Failed')).toBeInTheDocument();
+  });
+
+  it('says whose searches the outcomes chart counts, and over what period', async () => {
+    renderApp('/history');
+    expect(
+      await screen.findByRole('heading', { name: 'Your search outcomes · all time' }),
+    ).toBeInTheDocument();
+  });
+
+  it('tells an admin the outcomes chart covers everyone', async () => {
+    signInAs(adminUser);
+    renderApp('/history');
+    expect(
+      await screen.findByRole('heading', { name: 'All search outcomes · all time' }),
+    ).toBeInTheDocument();
   });
 
   it('sends the status filter to the server and keeps it in the URL', async () => {
