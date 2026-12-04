@@ -117,8 +117,7 @@
   width: 100%;
   height: 100%;
 }
-/* Number, caption and counts sit inside the ring, centred. The inset keeps
-   the widest rows (top and bottom of the block) clear of the ring. */
+/* Number and caption sit inside the ring, centred; the inset keeps them clear of it. */
 .ov-ring-center {
   position: absolute;
   inset: 18%;
@@ -130,23 +129,18 @@
   text-align: center;
 }
 .ov-ring-center .ov-tile-value {
-  font-size: clamp(20px, 11.5cqi, 30px);
+  font-size: clamp(22px, 13cqi, 34px);
 }
 .ov-ring-caption {
-  font-size: clamp(10px, 4.6cqi, 12px);
+  font-size: clamp(11px, 5cqi, 13px);
   line-height: 1.25;
   color: var(--subtle);
 }
-.ov-ring-center .ov-details {
-  align-self: stretch;
-  gap: clamp(2px, 1.9cqi, 5px);
-  margin-top: clamp(4px, 3cqi, 8px);
-  padding-top: clamp(5px, 3.8cqi, 10px);
-  font-size: clamp(10px, 4.6cqi, 12px);
-  text-align: left;
-}
-.ov-ring-center .ov-details small {
-  font-size: clamp(9.5px, 4.2cqi, 11px);
+/* Counts below the ring, as a centred block as wide as its longest row. */
+.ov-stat .ov-details {
+  width: max-content;
+  min-width: min(100%, 180px);
+  max-width: 100%;
 }
 /* Too narrow for three rings side by side: stack them, dividers between rows. */
 @container glance (max-width: 720px) {

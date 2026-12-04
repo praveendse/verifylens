@@ -4,7 +4,7 @@ import { CATEGORIES, type OutcomeCounts, type OutcomeKey } from './outcomes';
 import '@/styles/stats-donut.css';
 
 /* Ring geometry in a 140-unit box: thin and near the edge, leaving a wide hole
-   for the total and the legend inside it. */
+   for the total inside it. */
 const R = 62;
 const STROKE = 8;
 const C = 2 * Math.PI * R;
@@ -19,7 +19,7 @@ interface StatsDonutProps {
   compact?: boolean;
 }
 
-/** Outcome split as a donut with the total and legend inside it. The SVG has a text summary for screen readers. */
+/** Outcome split as a donut (total inside) with the legend centred below it. The SVG has a text summary for screen readers. */
 export function StatsDonut({ stats, title = 'Search outcomes', subtitle, compact = false }: StatsDonutProps) {
   const [active, setActive] = useState<OutcomeKey | null>(null);
   const titleId = useId();
@@ -84,27 +84,27 @@ export function StatsDonut({ stats, title = 'Search outcomes', subtitle, compact
                 {focus ? `${focus.label} · ${pct(focus.count, total)}%` : total === 1 ? 'search' : 'searches'}
               </span>
             </div>
-            <ul className="donut-legend">
-              {rows.map(row => (
-                <li
-                  key={row.key}
-                  className={`${focus && focus.key !== row.key ? 'is-dim' : ''} ${row.count === 0 ? 'is-empty' : ''}`}
-                  // Focusable legend rows highlight their segment for keyboard users too.
-                  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-                  tabIndex={row.count ? 0 : undefined}
-                  onPointerEnter={() => setActive(row.key)}
-                  onPointerLeave={() => setActive(null)}
-                  onFocus={() => setActive(row.key)}
-                  onBlur={() => setActive(null)}
-                >
-                  <span className="donut-swatch" style={{ background: row.color }} />
-                  <span className="donut-label">{row.label}</span>
-                  <span className="donut-count">{row.count}</span>
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
+        <ul className="donut-legend">
+          {rows.map(row => (
+            <li
+              key={row.key}
+              className={`${focus && focus.key !== row.key ? 'is-dim' : ''} ${row.count === 0 ? 'is-empty' : ''}`}
+              // Focusable legend rows highlight their segment for keyboard users too.
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+              tabIndex={row.count ? 0 : undefined}
+              onPointerEnter={() => setActive(row.key)}
+              onPointerLeave={() => setActive(null)}
+              onFocus={() => setActive(row.key)}
+              onBlur={() => setActive(null)}
+            >
+              <span className="donut-swatch" style={{ background: row.color }} />
+              <span className="donut-label">{row.label}</span>
+              <span className="donut-count">{row.count}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
