@@ -1,0 +1,137 @@
+# TEMPORARY: remove before merging ci/build-cache. Checks the CI layer cache
+# (spec DEP-26) on GitHub without publishing or deploying anything.
+#   cold: builds with an empty cache scope and writes it.
+#   warm: fresh runner, small frontend change, must reuse the npm ci and Debian
+#         layers from the cache, and the reused layers must keep their digests
+#         (so the VM would not download them again).
+# Each job pushes to a throwaway registry inside the job, never to GHCR.
+name: Build cache check (temporary)
+
+on:
+  push:
+    branches: [ci/build-cache]
+    paths:
+      - .github/workflows/build-cache-check.yml
+      - .github/workflows/deploy.yml
+      - deploy/ci/**
+      - Dockerfile
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-cache-check
+  cancel-in-progress: true
+
+env:
+  REPO: localhost:5000/check/verifylens
+  REGISTRY_INSECURE: '1'
+  # Separate scope: this check never touches the cache main deploys use.
+  SCOPE: verifylens-image-check-${{ github.run_id }}
+
+jobs:
+  cold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      layers: ${{ steps.push.outputs.layers }}
+    services:
+      registry:
+        image: registry:2
+        ports: ['5000:5000']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - id: cache-env
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const names = { token: 'ACTIONS_RUNTIME_TOKEN', cache_url: 'ACTIONS_CACHE_URL',
+              results_url: 'ACTIONS_RESULTS_URL', service_v2: 'ACTIONS_CACHE_SERVICE_V2' };
+            for (const [output, name] of Object.entries(names)) {
+              const value = process.env[name] || '';
+              if (output === 'token' && value) core.setSecret(value);
+              core.setOutput(output, value);
+            }
+      - name: Build, cold cache
+        env:
+          ACTIONS_RUNTIME_TOKEN: ${{ steps.cache-env.outputs.token }}
+          ACTIONS_CACHE_URL: ${{ steps.cache-env.outputs.cache_url }}
+          ACTIONS_RESULTS_URL: ${{ steps.cache-env.outputs.results_url }}
+          ACTIONS_CACHE_SERVICE_V2: ${{ steps.cache-env.outputs.service_v2 }}
+          GIT_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: '1'
+        run: |
+          export BUILD_CACHE_FROM="type=gha,scope=$SCOPE" BUILD_CACHE_TO="type=gha,scope=$SCOPE,mode=max"
+          deploy/ci/build.sh | tee build.log
+          grep '^image=' build.log | tail -1 >> "$GITHUB_ENV"
+      - name: Push to the throwaway registry, record layer digests
+        id: push
+        run: |
+          docker push "$image"
+          echo "layers=$(python3 .github/scripts/layers.py "$image")" | tee -a "$GITHUB_OUTPUT"
+
+  warm:
+    needs: cold
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      registry:
+        image: registry:2
+        ports: ['5000:5000']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - id: cache-env
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const names = { token: 'ACTIONS_RUNTIME_TOKEN', cache_url: 'ACTIONS_CACHE_URL',
+              results_url: 'ACTIONS_RESULTS_URL', service_v2: 'ACTIONS_CACHE_SERVICE_V2' };
+            for (const [output, name] of Object.entries(names)) {
+              const value = process.env[name] || '';
+              if (output === 'token' && value) core.setSecret(value);
+              core.setOutput(output, value);
+            }
+      - name: Small frontend change (like a UI fix)
+        run: echo '/* build cache check */' >> frontend/src/styles/global.css
+      - name: Build, warm cache
+        env:
+          ACTIONS_RUNTIME_TOKEN: ${{ steps.cache-env.outputs.token }}
+          ACTIONS_CACHE_URL: ${{ steps.cache-env.outputs.cache_url }}
+          ACTIONS_RESULTS_URL: ${{ steps.cache-env.outputs.results_url }}
+          ACTIONS_CACHE_SERVICE_V2: ${{ steps.cache-env.outputs.service_v2 }}
+          GIT_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: '2'
+        run: |
+          export BUILD_CACHE_FROM="type=gha,scope=$SCOPE" BUILD_CACHE_TO="type=gha,scope=$SCOPE,mode=max"
+          deploy/ci/build.sh | tee build.log
+          grep '^image=' build.log | tail -1 >> "$GITHUB_ENV"
+      - name: Assert npm ci and the Debian step came from the cache
+        run: |
+          for step in 'RUN npm ci' 'RUN echo "Debian security refresh'; do
+            n=$(grep -F "$step" build.log | grep -oE '^#[0-9]+' | head -1)
+            [[ -n $n ]] || { echo "::error::step not found: $step"; exit 1; }
+            if grep -qE "^$n CACHED" build.log; then echo "cached: $step"
+            else echo "::error::not cached: $step"; exit 1; fi
+          done
+      - name: Push to the throwaway registry
+        run: docker push "$image"
+      - name: Assert reused layers keep their digests
+        env:
+          COLD: ${{ needs.cold.outputs.layers }}
+        run: |
+          warm=$(python3 .github/scripts/layers.py "$image")
+          python3 - "$COLD" "$warm" <<'EOF'
+          import json, sys
+          cold, warm = json.loads(sys.argv[1]), json.loads(sys.argv[2])
+          same = [d for d in warm if d in cold]
+          print(f"cold {len(cold)} layers, warm {len(warm)} layers, {len(same)} identical")
+          # Base image + Debian/pip/Chromium + user setup + backend code: only the
+          # frontend dist layer and the final metadata may differ.
+          if len(same) < len(warm) - 2:
+              print("::error::too few identical layers; the VM would re-download unchanged layers")
+              sys.exit(1)
+          EOF
