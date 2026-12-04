@@ -9,6 +9,7 @@ import { PageHeading } from '@/components/PageHeading';
 import { Select, type SelectOption } from '@/components/Select';
 import { StatsDonut } from '@/components/StatsDonut';
 import { StatusBadge } from '@/components/StatusBadge';
+import { useCurrentUser } from '@/features/auth/AuthContext';
 import { errorText, formatDateTime } from '@/lib/format';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useCollapseHistory, useHistoryList, useHistoryStats } from './queries';
@@ -32,6 +33,7 @@ export function HistoryPage() {
   const { recordId } = useParams();
   const navigate = useNavigate();
   const panelRef = useRef<HTMLDivElement>(null);
+  const isAdmin = useCurrentUser().role === 'admin';
 
   const status = isStatus(params.get('status')) ? (params.get('status') as HistoryStatusFilter) : '';
   const [query, setQuery] = useState(params.get('q') ?? '');
@@ -100,7 +102,12 @@ export function HistoryPage() {
           </button>
         }
       />
-      <StatsDonut stats={stats.data} />
+      {/* Scope and period in the title: the admin overview shows a similar chart
+          for a different period (last 30 days), so the numbers can differ. */}
+      <StatsDonut
+        stats={stats.data}
+        title={isAdmin ? 'All search outcomes · all time' : 'Your search outcomes · all time'}
+      />
       <div className="history-panel" ref={panelRef} tabIndex={-1}>
         <div className="history-panel-top">
           <div>

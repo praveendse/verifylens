@@ -16,6 +16,14 @@ describe('admin', () => {
     expect(within(attention).getByText('Taylor Editor')).toBeInTheDocument();
   });
 
+  it('labels the at-a-glance buttons with the stat they go to', async () => {
+    renderApp('/admin');
+    await screen.findByRole('heading', { name: 'Team' });
+    // First stat: nothing before it, the next one is named.
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next: Success rate' })).toBeEnabled();
+  });
+
   it('creates an account and refreshes the team list', async () => {
     let created: UserCreate | null = null;
     let listCalls = 0;

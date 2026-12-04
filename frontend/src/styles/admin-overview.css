@@ -110,15 +110,14 @@
 .ov-ring-wrap {
   container-type: inline-size;
   position: relative;
-  width: min(100%, 260px);
+  width: min(100%, 160px);
   aspect-ratio: 1;
 }
 .ov-ring-wrap .ov-ring {
   width: 100%;
   height: 100%;
 }
-/* Number, caption and counts sit inside the ring, centred. The inset keeps
-   the widest rows (top and bottom of the block) clear of the ring. */
+/* Number and caption sit inside the ring, centred; the inset keeps them clear of it. */
 .ov-ring-center {
   position: absolute;
   inset: 18%;
@@ -130,32 +129,99 @@
   text-align: center;
 }
 .ov-ring-center .ov-tile-value {
-  font-size: clamp(20px, 11.5cqi, 30px);
+  font-size: clamp(22px, 16cqi, 30px);
 }
 .ov-ring-caption {
-  font-size: clamp(10px, 4.6cqi, 12px);
+  font-size: clamp(11px, 6.6cqi, 12.5px);
   line-height: 1.25;
   color: var(--subtle);
 }
-.ov-ring-center .ov-details {
-  align-self: stretch;
-  gap: clamp(2px, 1.9cqi, 5px);
-  margin-top: clamp(4px, 3cqi, 8px);
-  padding-top: clamp(5px, 3.8cqi, 10px);
-  font-size: clamp(10px, 4.6cqi, 12px);
-  text-align: left;
-}
-.ov-ring-center .ov-details small {
-  font-size: clamp(9.5px, 4.2cqi, 11px);
+/* Counts below the ring, as a centred block as wide as its longest row. */
+.ov-stat .ov-details {
+  width: max-content;
+  min-width: min(100%, 180px);
+  max-width: 100%;
 }
 /* Too narrow for three rings side by side: stack them, dividers between rows. */
+/* Previous/next buttons and position dots: only shown on a narrow card (below). */
+.ov-glance-nav {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 18px 18px;
+}
+.ov-glance-nav button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--btn-soft);
+  border: 1px solid var(--btn-soft-border);
+  box-shadow: var(--btn-soft-shadow);
+  color: var(--text);
+}
+.ov-glance-nav button:active:not(:disabled) {
+  box-shadow: var(--btn-soft-shadow-active);
+}
+@media (hover: hover) {
+  .ov-glance-nav button:hover:not(:disabled) {
+    background: var(--btn-soft-hover);
+    border-color: var(--btn-soft-border-hover);
+  }
+}
+.ov-glance-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ov-glance-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border-strong);
+  transition: width 0.2s ease;
+}
+.ov-glance-dots span.is-active {
+  width: 16px;
+  background: var(--ink);
+}
+.ov-glance-stats:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  border-radius: var(--r-card);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ov-glance-dots span {
+    transition: none;
+  }
+}
+/* Too narrow for three rings side by side: one stat at a time. Swipe (snap
+   points) or use the buttons (GlanceCarousel.tsx). */
 @container glance (max-width: 720px) {
   .ov-glance-stats {
-    grid-template-columns: 1fr;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .ov-glance-stats::-webkit-scrollbar {
+    display: none;
+  }
+  .ov-stat {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
   .ov-stat + .ov-stat {
     border-left: 0;
-    border-top: 1px solid var(--border);
+  }
+  .ov-glance-nav {
+    display: flex;
   }
 }
 /* Title + period above the number. */
@@ -306,9 +372,10 @@
 }
 
 /* Glance visuals: ring + exact counts, day columns -------------------------- */
+/* 4.75 of 64 units: about 12 px at the 160 px ring size. */
 .ov-ring circle {
   fill: none;
-  stroke-width: 4;
+  stroke-width: 4.75;
 }
 .ov-ring-track {
   stroke: var(--viz-track);
