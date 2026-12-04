@@ -143,13 +143,85 @@
   max-width: 100%;
 }
 /* Too narrow for three rings side by side: stack them, dividers between rows. */
+/* Previous/next buttons and position dots: only shown on a narrow card (below). */
+.ov-glance-nav {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 18px 18px;
+}
+.ov-glance-nav button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--btn-soft);
+  border: 1px solid var(--btn-soft-border);
+  box-shadow: var(--btn-soft-shadow);
+  color: var(--text);
+}
+.ov-glance-nav button:active:not(:disabled) {
+  box-shadow: var(--btn-soft-shadow-active);
+}
+@media (hover: hover) {
+  .ov-glance-nav button:hover:not(:disabled) {
+    background: var(--btn-soft-hover);
+    border-color: var(--btn-soft-border-hover);
+  }
+}
+.ov-glance-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ov-glance-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border-strong);
+  transition: width 0.2s ease;
+}
+.ov-glance-dots span.is-active {
+  width: 16px;
+  background: var(--ink);
+}
+.ov-glance-stats:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  border-radius: var(--r-card);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ov-glance-dots span {
+    transition: none;
+  }
+}
+/* Too narrow for three rings side by side: one stat at a time. Swipe (snap
+   points) or use the buttons (GlanceCarousel.tsx). */
 @container glance (max-width: 720px) {
   .ov-glance-stats {
-    grid-template-columns: 1fr;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .ov-glance-stats::-webkit-scrollbar {
+    display: none;
+  }
+  .ov-stat {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
   .ov-stat + .ov-stat {
     border-left: 0;
-    border-top: 1px solid var(--border);
+  }
+  .ov-glance-nav {
+    display: flex;
   }
 }
 /* Title + period above the number. */

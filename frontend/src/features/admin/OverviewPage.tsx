@@ -8,6 +8,7 @@ import { PageHeading } from '@/components/PageHeading';
 import { StatsDonut } from '@/components/StatsDonut';
 import { displayName, errorText, initials, plural, timeAgo } from '@/lib/format';
 import { ActivityChart } from './ActivityChart';
+import { GlanceCarousel } from './GlanceCarousel';
 import { BarList, DetailList, MiniDonut, type Part } from './OverviewVisuals';
 import { useAdminOverview } from './queries';
 import '@/styles/admin-overview.css';
@@ -157,37 +158,35 @@ export function OverviewBody({ data }: { data: AdminOverview }) {
   return (
     <>
       <Section id="ov-glance-title" title="At a glance">
-        <div className="ov-glance">
-          <div className="ov-glance-stats">
-            <RingStat
-              title="Team"
-              period="All accounts"
-              value={users.total.toLocaleString()}
-              ring={<MiniDonut label="Accounts" parts={accountParts} />}
-              details={<DetailList rows={accountParts} />}
-            >
-              {plural(users.total, 'account', 'accounts')}
-            </RingStat>
-            <RingStat
-              title="Success rate"
-              period={`Last ${kpiDays} days`}
-              value={successRate == null ? '—' : `${successRate}%`}
-              ring={<MiniDonut label="Searches" parts={successParts} />}
-              details={<DetailList rows={successParts} />}
-            >
-              of {last.total.toLocaleString()} {plural(last.total, 'search', 'searches')}
-            </RingStat>
-            <RingStat
-              title="Active users"
-              period={`Last ${kpiDays} days`}
-              value={last.active_users.toLocaleString()}
-              ring={<MiniDonut label="Active accounts" parts={activityParts} />}
-              details={<DetailList rows={activityParts.map(p => (p.track ? { ...p, color: null } : p))} />}
-            >
-              of {activeAccounts} active
-            </RingStat>
-          </div>
-        </div>
+        <GlanceCarousel labels={['Team', 'Success rate', 'Active users']}>
+          <RingStat
+            title="Team"
+            period="All accounts"
+            value={users.total.toLocaleString()}
+            ring={<MiniDonut label="Accounts" parts={accountParts} />}
+            details={<DetailList rows={accountParts} />}
+          >
+            {plural(users.total, 'account', 'accounts')}
+          </RingStat>
+          <RingStat
+            title="Success rate"
+            period={`Last ${kpiDays} days`}
+            value={successRate == null ? '—' : `${successRate}%`}
+            ring={<MiniDonut label="Searches" parts={successParts} />}
+            details={<DetailList rows={successParts} />}
+          >
+            of {last.total.toLocaleString()} {plural(last.total, 'search', 'searches')}
+          </RingStat>
+          <RingStat
+            title="Active users"
+            period={`Last ${kpiDays} days`}
+            value={last.active_users.toLocaleString()}
+            ring={<MiniDonut label="Active accounts" parts={activityParts} />}
+            details={<DetailList rows={activityParts.map(p => (p.track ? { ...p, color: null } : p))} />}
+          >
+            of {activeAccounts} active
+          </RingStat>
+        </GlanceCarousel>
       </Section>
 
       <Section id="ov-attention-title" title="Needs attention">
