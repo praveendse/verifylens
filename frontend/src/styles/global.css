@@ -163,8 +163,10 @@
   box-sizing: border-box;
 }
 html {
-  scroll-padding-top: 90px;
-} /* keep anchors / scrollIntoView clear of the sticky top bar */
+  scroll-padding-top: 90px; /* keep anchors / scrollIntoView clear of the sticky top bar */
+  /* No browser tap box (blue on Android, grey on iOS); controls show their own pressed state. */
+  -webkit-tap-highlight-color: transparent;
+}
 body {
   margin: 0;
   min-width: 340px;
@@ -185,6 +187,17 @@ button {
 button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+/* Touch screens: replaces the tap box above. Primary and outline buttons have
+   their own pressed shadow, so they are left alone. */
+@media (hover: none) {
+  :is(button, a, [role='button'], [role='option'], [role='menuitem']):active:not(
+      :disabled,
+      .primary-button,
+      .outline-button
+    ) {
+    opacity: 0.7;
+  }
 }
 a {
   color: inherit;

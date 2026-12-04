@@ -64,13 +64,18 @@
   pointer-events: none;
   padding: 0 34px;
 }
-.donut-center strong {
+.donut-total {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.donut-total strong {
   font-size: 34px;
   line-height: 1;
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
 }
-.donut-center span {
+.donut-total span {
   margin-top: 6px;
   font-size: 11.5px;
   line-height: 1.3;
@@ -163,25 +168,52 @@
   }
 }
 
-/* Compact: legend under the ring, for a narrow column (admin overview) */
+/* Compact: legend inside the ring, for a narrow column (admin overview) */
 .donut-card.is-compact {
   margin-bottom: 0;
+  padding: 24px 20px;
 }
 .donut-card.is-compact .donut-body {
   flex-direction: column;
   align-items: stretch;
   gap: 16px;
 }
+/* Never wider than the card; the text inside scales with it (cqi = 1% of the ring). */
 .donut-card.is-compact .donut-chart {
+  container-type: inline-size;
   align-self: center;
   flex-basis: auto;
-  width: 160px;
-  height: 160px;
+  width: min(100%, 290px);
+  height: auto;
+  aspect-ratio: 1;
+}
+/* Total, then the legend under a divider; the inset keeps rows clear of the ring. */
+.donut-card.is-compact .donut-center {
+  inset: 16% 18%;
+  padding: 0;
+}
+.donut-card.is-compact .donut-total strong {
+  font-size: clamp(20px, 9.7cqi, 28px);
+}
+.donut-card.is-compact .donut-total span {
+  margin-top: clamp(2px, 1.4cqi, 4px);
+  font-size: clamp(10px, 4.15cqi, 12px);
 }
 .donut-card.is-compact .donut-legend {
   flex-basis: auto;
+  align-self: stretch;
+  gap: 0;
+  margin-top: clamp(3px, 2.1cqi, 6px);
+  padding-top: clamp(3px, 1.7cqi, 5px);
+  border-top: 1px solid var(--border);
+  text-align: left;
+  /* The centre ignores the pointer so the ring can be hovered; the rows still can. */
+  pointer-events: auto;
 }
 .donut-card.is-compact .donut-legend li {
-  padding: 7px 10px;
-  font-size: 13.5px;
+  grid-template-columns: 10px 1fr auto;
+  gap: 8px;
+  padding: clamp(1px, 0.7cqi, 2px) 6px;
+  border-radius: 8px;
+  font-size: clamp(10px, 4.3cqi, 12.5px);
 }

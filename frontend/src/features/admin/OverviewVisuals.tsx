@@ -12,7 +12,8 @@ export interface Part {
   note?: string;
 }
 
-const RING_R = 26;
+/* Thin ring near the edge of the 64-unit box, leaving a wide hole for text. */
+const RING_R = 29;
 const RING_C = 2 * Math.PI * RING_R;
 
 /** Small ring: parts of one whole. A part with track: true is the unfilled track. */

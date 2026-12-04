@@ -3,9 +3,9 @@ import { startOffsets } from '@/lib/math';
 import { CATEGORIES, type OutcomeCounts, type OutcomeKey } from './outcomes';
 import '@/styles/stats-donut.css';
 
-const R = 54;
-const STROKE = 16;
-const C = 2 * Math.PI * R;
+/* Ring geometry in a 140-unit box. Compact (admin overview) is thinner and nearer
+   the edge, leaving a wide hole for the legend inside it. */
+const RING = { regular: { r: 54, stroke: 16 }, compact: { r: 62, stroke: 8 } };
 const GAP = 2.5;
 const pct = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
 
@@ -16,7 +16,7 @@ interface StatsDonutProps {
   compact?: boolean;
 }
 
-/** Outcome split as a donut + legend. The SVG has a text summary for screen readers. */
+/** Outcome split as a donut + legend (inside the ring when compact). The SVG has a text summary for screen readers. */
 export function StatsDonut({ stats, title = 'Search outcomes', subtitle, compact = false }: StatsDonutProps) {
   const [active, setActive] = useState<OutcomeKey | null>(null);
   const titleId = useId();
@@ -28,6 +28,8 @@ export function StatsDonut({ stats, title = 'Search outcomes', subtitle, compact
   const completed = Number(stats?.completed) || 0;
   const visible = rows.filter(r => r.count > 0);
   const focus = rows.find(r => r.key === active && r.count > 0);
+  const { r: R, stroke: STROKE } = compact ? RING.compact : RING.regular;
+  const C = 2 * Math.PI * R;
 
   const lengths = visible.map(row => (row.count / total) * C);
   const offsets = startOffsets(lengths);
@@ -45,6 +47,29 @@ export function StatsDonut({ stats, title = 'Search outcomes', subtitle, compact
     : total
       ? `${completed} of ${total} searches completed (${pct(completed, total)}%)`
       : 'Results appear here after your first search.';
+
+  const legend = (
+    <ul className="donut-legend">
+      {rows.map(row => (
+        <li
+          key={row.key}
+          className={`${focus && focus.key !== row.key ? 'is-dim' : ''} ${row.count === 0 ? 'is-empty' : ''}`}
+          // Focusable legend rows highlight their segment for keyboard users too.
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={row.count ? 0 : undefined}
+          onPointerEnter={() => setActive(row.key)}
+          onPointerLeave={() => setActive(null)}
+          onFocus={() => setActive(row.key)}
+          onBlur={() => setActive(null)}
+        >
+          <span className="donut-swatch" style={{ background: row.color }} />
+          <span className="donut-label">{row.label}</span>
+          <span className="donut-count">{row.count}</span>
+          {!compact && <span className="donut-pct">{pct(row.count, total)}%</span>}
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <section className={`donut-card${compact ? ' is-compact' : ''}`} aria-labelledby={titleId}>
@@ -74,33 +99,17 @@ export function StatsDonut({ stats, title = 'Search outcomes', subtitle, compact
               ))}
             </g>
           </svg>
-          <div className="donut-center" aria-hidden="true">
-            <strong>{focus ? focus.count : total}</strong>
-            <span>
-              {focus ? `${focus.label} · ${pct(focus.count, total)}%` : total === 1 ? 'search' : 'searches'}
-            </span>
+          <div className="donut-center">
+            <div className="donut-total" aria-hidden="true">
+              <strong>{focus ? focus.count : total}</strong>
+              <span>
+                {focus ? `${focus.label} · ${pct(focus.count, total)}%` : total === 1 ? 'search' : 'searches'}
+              </span>
+            </div>
+            {compact && legend}
           </div>
         </div>
-        <ul className="donut-legend">
-          {rows.map(row => (
-            <li
-              key={row.key}
-              className={`${focus && focus.key !== row.key ? 'is-dim' : ''} ${row.count === 0 ? 'is-empty' : ''}`}
-              // Focusable legend rows highlight their segment for keyboard users too.
-              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-              tabIndex={row.count ? 0 : undefined}
-              onPointerEnter={() => setActive(row.key)}
-              onPointerLeave={() => setActive(null)}
-              onFocus={() => setActive(row.key)}
-              onBlur={() => setActive(null)}
-            >
-              <span className="donut-swatch" style={{ background: row.color }} />
-              <span className="donut-label">{row.label}</span>
-              <span className="donut-count">{row.count}</span>
-              <span className="donut-pct">{pct(row.count, total)}%</span>
-            </li>
-          ))}
-        </ul>
+        {!compact && legend}
       </div>
     </section>
   );

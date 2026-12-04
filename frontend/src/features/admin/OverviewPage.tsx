@@ -31,12 +31,13 @@ interface RingStatProps {
   period: string;
   value: string;
   ring: ReactNode;
+  /** Exact counts behind the ring, shown inside it under the caption. */
   details: ReactNode;
   /** Short caption under the number, inside the ring. */
   children: ReactNode;
 }
 
-/** One column of the glance card: the number and its caption sit centred inside the ring. */
+/** One column of the glance card: number, caption and counts sit centred inside the ring. */
 function RingStat({ title, period, value, ring, details, children }: RingStatProps) {
   return (
     <div className="ov-stat">
@@ -49,9 +50,9 @@ function RingStat({ title, period, value, ring, details, children }: RingStatPro
         <div className="ov-ring-center">
           <strong className="ov-tile-value">{value}</strong>
           <span className="ov-ring-caption">{children}</span>
+          {details}
         </div>
       </div>
-      <div className="ov-tile-foot">{details}</div>
     </div>
   );
 }
