@@ -1,6 +1,9 @@
 /* Search outcomes donut card (StatsDonut.tsx): History page and admin overview.
-   The total sits inside a large, thin ring; the legend is centred below it. */
+   The total sits inside a thin ring. The legend is centred below it, or beside
+   it on a wide History card (see the end of this file). */
 .donut-card {
+  /* Layout follows the card's own width: the sidebar takes part of the window. */
+  container: donut-card / inline-size;
   margin-bottom: 27px;
   padding: 24px 28px;
   border-radius: var(--r-card);
@@ -154,8 +157,22 @@
   }
 }
 
-/* Compact: narrow column (admin overview) */
+/* Compact: narrow column (admin overview); the legend always stays below. */
 .donut-card.is-compact {
   margin-bottom: 0;
   padding: 24px 20px;
+}
+
+/* History (not compact), wide enough: legend to the right of the ring, and the
+   ring + legend pair centred in the card, both ways. */
+@container donut-card (min-width: 520px) {
+  .donut-card:not(.is-compact) .donut-body {
+    flex-direction: row;
+    justify-content: center;
+    gap: 48px;
+  }
+  .donut-card:not(.is-compact) .donut-legend {
+    padding: 0;
+    border-top: 0;
+  }
 }

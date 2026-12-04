@@ -15,7 +15,8 @@ interface StatsDonutProps {
   stats: OutcomeCounts | null | undefined;
   title?: string;
   subtitle?: string;
-  /** Narrow column (admin overview): tighter card spacing. */
+  /** Narrow column (admin overview): tighter spacing, legend always below the ring.
+      Otherwise the legend moves beside the ring when the card is wide enough. */
   compact?: boolean;
 }
 
