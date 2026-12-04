@@ -74,8 +74,11 @@
   white-space: nowrap;
 }
 
-/* At a glance: one card. Row 1 three rings, row 2 searches per day ------------ */
+/* At a glance: one card, three rings side by side ---------------------------- */
+/* Sizes follow the card's own width, not the window's: the sidebar can take a
+   lot of the window, so window breakpoints let the rings overlap. */
 .ov-glance {
+  container: glance / inline-size;
   display: grid;
   min-width: 0;
   border-radius: var(--r-card);
@@ -95,7 +98,7 @@
   align-items: center;
   gap: 18px;
   min-width: 0;
-  padding: 26px 26px 24px;
+  padding: 24px 18px 22px;
 }
 .ov-stat + .ov-stat {
   border-left: 1px solid var(--border);
@@ -103,10 +106,12 @@
 .ov-stat .ov-tile-head {
   text-align: center;
 }
+/* Never wider than its column; the text inside scales with it (cqi = 1% of the ring). */
 .ov-ring-wrap {
+  container-type: inline-size;
   position: relative;
-  width: 260px;
-  height: 260px;
+  width: min(100%, 260px);
+  aspect-ratio: 1;
 }
 .ov-ring-wrap .ov-ring {
   width: 100%;
@@ -125,23 +130,33 @@
   text-align: center;
 }
 .ov-ring-center .ov-tile-value {
-  font-size: 30px;
+  font-size: clamp(20px, 11.5cqi, 30px);
 }
 .ov-ring-caption {
-  font-size: 12px;
+  font-size: clamp(10px, 4.6cqi, 12px);
   line-height: 1.25;
   color: var(--subtle);
 }
 .ov-ring-center .ov-details {
   align-self: stretch;
-  gap: 5px;
-  margin-top: 8px;
-  padding-top: 10px;
-  font-size: 12px;
+  gap: clamp(2px, 1.9cqi, 5px);
+  margin-top: clamp(4px, 3cqi, 8px);
+  padding-top: clamp(5px, 3.8cqi, 10px);
+  font-size: clamp(10px, 4.6cqi, 12px);
   text-align: left;
 }
 .ov-ring-center .ov-details small {
-  font-size: 11px;
+  font-size: clamp(9.5px, 4.2cqi, 11px);
+}
+/* Too narrow for three rings side by side: stack them, dividers between rows. */
+@container glance (max-width: 720px) {
+  .ov-glance-stats {
+    grid-template-columns: 1fr;
+  }
+  .ov-stat + .ov-stat {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
 }
 /* Title + period above the number. */
 .ov-tile-head h3 {
@@ -545,69 +560,12 @@
 
 /* Responsive ------------------------------------------------------------------ */
 @media (max-width: 1100px) {
-  .ov-stat {
-    padding: 22px 18px 20px;
-  }
-  /* Three columns get narrow here: smaller ring, tighter text inside it. */
-  .ov-ring-wrap {
-    width: 216px;
-    height: 216px;
-  }
-  .ov-ring-center {
-    inset: 17%;
-  }
-  .ov-ring-center .ov-tile-value {
-    font-size: 24px;
-  }
-  .ov-ring-caption {
-    font-size: 11px;
-  }
-  .ov-ring-center .ov-details {
-    gap: 3px;
-    margin-top: 5px;
-    padding-top: 6px;
-    font-size: 11px;
-  }
-  .ov-ring-center .ov-details small {
-    font-size: 10px;
-  }
   .ov-pair,
   .ov-split {
     grid-template-columns: 1fr;
   }
 }
 @media (max-width: 760px) {
-  /* Stack the three stats; dividers go between rows instead of columns. */
-  .ov-glance-stats {
-    grid-template-columns: 1fr;
-  }
-  .ov-stat + .ov-stat {
-    border-left: 0;
-    border-top: 1px solid var(--border);
-  }
-  /* One stat per row leaves room for the full-size ring again. */
-  .ov-ring-wrap {
-    width: 260px;
-    height: 260px;
-  }
-  .ov-ring-center {
-    inset: 18%;
-  }
-  .ov-ring-center .ov-tile-value {
-    font-size: 30px;
-  }
-  .ov-ring-caption {
-    font-size: 12px;
-  }
-  .ov-ring-center .ov-details {
-    gap: 5px;
-    margin-top: 8px;
-    padding-top: 10px;
-    font-size: 12px;
-  }
-  .ov-ring-center .ov-details small {
-    font-size: 11px;
-  }
   .ov-card {
     padding: 20px;
   }

@@ -178,7 +178,9 @@
   align-items: stretch;
   gap: 16px;
 }
+/* Never wider than the card; the text inside scales with it (cqi = 1% of the ring). */
 .donut-card.is-compact .donut-chart {
+  container-type: inline-size;
   align-self: center;
   flex-basis: auto;
   width: min(100%, 290px);
@@ -191,18 +193,18 @@
   padding: 0;
 }
 .donut-card.is-compact .donut-total strong {
-  font-size: 28px;
+  font-size: clamp(20px, 9.7cqi, 28px);
 }
 .donut-card.is-compact .donut-total span {
-  margin-top: 4px;
-  font-size: 12px;
+  margin-top: clamp(2px, 1.4cqi, 4px);
+  font-size: clamp(10px, 4.15cqi, 12px);
 }
 .donut-card.is-compact .donut-legend {
   flex-basis: auto;
   align-self: stretch;
   gap: 0;
-  margin-top: 6px;
-  padding-top: 5px;
+  margin-top: clamp(3px, 2.1cqi, 6px);
+  padding-top: clamp(3px, 1.7cqi, 5px);
   border-top: 1px solid var(--border);
   text-align: left;
   /* The centre ignores the pointer so the ring can be hovered; the rows still can. */
@@ -211,7 +213,7 @@
 .donut-card.is-compact .donut-legend li {
   grid-template-columns: 10px 1fr auto;
   gap: 8px;
-  padding: 2px 6px;
+  padding: clamp(1px, 0.7cqi, 2px) 6px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: clamp(10px, 4.3cqi, 12.5px);
 }
