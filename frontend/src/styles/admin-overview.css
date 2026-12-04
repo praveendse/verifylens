@@ -74,18 +74,10 @@
   white-space: nowrap;
 }
 
-/* Stat tiles: numbers, no charts --------------------------------------------- */
-.ov-tiles {
+/* At a glance: one card. Row 1 three rings, row 2 searches per day ------------ */
+.ov-glance {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-.ov-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
   min-width: 0;
-  padding: 26px 26px 24px;
   border-radius: var(--r-card);
   background: var(--card-bg);
   border: 1px solid var(--border);
@@ -93,7 +85,62 @@
   -webkit-backdrop-filter: var(--card-blur);
   backdrop-filter: var(--card-blur);
 }
-/* Title + period, then a clear gap (the tile's own gap) before the number. */
+.ov-glance-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ov-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  padding: 26px 26px 24px;
+}
+.ov-stat + .ov-stat {
+  border-left: 1px solid var(--border);
+}
+.ov-stat .ov-tile-head {
+  text-align: center;
+}
+/* Detail rows span the column; rings are the same height, so the rows start level. */
+.ov-stat .ov-tile-foot {
+  align-self: stretch;
+}
+.ov-ring-wrap {
+  position: relative;
+  width: 132px;
+  height: 132px;
+}
+.ov-ring-wrap .ov-ring {
+  width: 100%;
+  height: 100%;
+}
+.ov-ring-wrap .ov-ring circle {
+  stroke-width: 6;
+}
+/* The number and its caption sit inside the ring, centred. */
+.ov-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
+}
+.ov-ring-center .ov-tile-value {
+  font-size: 28px;
+}
+/* Narrower than the ring's hole, so a long caption wraps instead of touching the ring. */
+.ov-ring-caption {
+  max-width: 76px;
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--subtle);
+}
+/* Title + period above the number. */
 .ov-tile-head h3 {
   margin: 0;
   font-size: 14px;
@@ -106,33 +153,12 @@
   font-size: 12px;
   color: var(--subtle);
 }
-/* Pinned to the bottom so the detail rows line up across tiles. */
-.ov-tile-foot {
-  margin-top: auto;
-}
 .ov-tile-value {
   font-size: 32px;
   line-height: 1.05;
   font-weight: 650;
   letter-spacing: -0.03em;
   color: var(--text);
-}
-.ov-tile-sub {
-  font-size: 12.5px;
-  color: var(--subtle);
-}
-/* Inline (not flex) so a long line wraps with the arrow staying on the first line. */
-.ov-delta svg {
-  margin-right: 2px;
-  vertical-align: -2px;
-}
-.ov-delta.is-up {
-  color: var(--pass);
-  font-weight: 600;
-}
-.ov-delta.is-down {
-  color: var(--fail);
-  font-weight: 600;
 }
 
 /* Needs attention ------------------------------------------------------------- */
@@ -261,22 +287,7 @@
   color: var(--subtle);
 }
 
-/* Tile visuals: mini ring + exact counts, mini columns ---------------------- */
-.ov-tile-body {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.ov-tile-main {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.ov-ring {
-  flex: 0 0 60px;
-  width: 60px;
-  height: 60px;
-}
+/* Glance visuals: ring + exact counts, day columns -------------------------- */
 .ov-ring circle {
   fill: none;
   stroke-width: 9;
@@ -301,9 +312,6 @@
   align-items: center;
   column-gap: 8px;
 }
-.ov-details.is-plain li {
-  grid-template-columns: 1fr auto;
-}
 .ov-details b {
   color: var(--text);
   font-weight: 650;
@@ -319,23 +327,6 @@
 }
 .activity-swatch.is-blank {
   background: var(--viz-track);
-}
-
-.ov-spark {
-  display: block;
-  width: 100%;
-  height: 30px;
-}
-.ov-spark rect {
-  fill: var(--viz-series);
-  opacity: 0.45;
-}
-.ov-spark rect.is-current {
-  opacity: 1;
-}
-.ov-spark rect.is-zero {
-  fill: var(--border-strong);
-  opacity: 1;
 }
 
 /* Ranked bars (most active users, error causes) ------------------------------- */
@@ -551,8 +542,18 @@
 
 /* Responsive ------------------------------------------------------------------ */
 @media (max-width: 1100px) {
-  .ov-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .ov-stat {
+    padding: 22px 18px 20px;
+  }
+  .ov-ring-wrap {
+    width: 116px;
+    height: 116px;
+  }
+  .ov-ring-center .ov-tile-value {
+    font-size: 24px;
+  }
+  .ov-ring-caption {
+    max-width: 64px;
   }
   .ov-pair,
   .ov-split {
@@ -560,13 +561,24 @@
   }
 }
 @media (max-width: 760px) {
-  .ov-tile-body {
-    gap: 10px;
+  /* Stack the three stats; dividers go between rows instead of columns. */
+  .ov-glance-stats {
+    grid-template-columns: 1fr;
   }
-  .ov-ring {
-    flex-basis: 48px;
-    width: 48px;
-    height: 48px;
+  .ov-stat + .ov-stat {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  /* One stat per row leaves room for the full-size ring again. */
+  .ov-ring-wrap {
+    width: 132px;
+    height: 132px;
+  }
+  .ov-ring-center .ov-tile-value {
+    font-size: 28px;
+  }
+  .ov-ring-caption {
+    max-width: 76px;
   }
   .ov-card {
     padding: 20px;
@@ -580,13 +592,6 @@
   .ov-attention-head > .outline-button {
     width: 100%;
     justify-content: center;
-  }
-  .ov-tile {
-    gap: 14px;
-    padding: 20px 18px 18px;
-  }
-  .ov-tile-value {
-    font-size: 26px;
   }
   .ov-bars li {
     grid-template-columns: minmax(0, 1fr) 70px auto;
