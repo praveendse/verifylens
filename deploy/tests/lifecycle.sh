@@ -4,10 +4,13 @@
 #   PY=<python with httpx> deploy/tests/lifecycle.sh <work-dir> [--keep]
 #
 # Plays both sides on this machine, with the same scripts the workflow runs:
-#   "CI"  deploy/ci/build.sh, container-test.sh, scan.sh, publish.sh, registry.py, retention.py
+#   "CI"  deploy/ci/build.sh, container-test.sh, scan.sh, publish.sh, sign.sh, verify.sh,
+#         registry.py, retention.py
 #   "VM"  deploy/remote-deploy.sh, fed on stdin exactly like the deploy job does
 # against a local registry:2 with password auth (stands in for GHCR; the password
 # stands in for GITHUB_TOKEN). Git: a local bare "origin" and a "VM" checkout.
+# Signing uses Cosign's test mode (DEP-33): a throwaway key pair instead of keyless and
+# no transparency log; the same scripts and the same VM verification code run.
 #
 # Everything is named vlx-life*; production names and ~/.docker are never used.
 # Results: <work-dir>/results.jsonl, summary.json, logs/. --keep leaves resources up.
@@ -19,6 +22,7 @@ PY=${PY:-python3}
 NAME=vlx-life
 REG_IMG=registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
 HTPASSWD_IMG=httpd:2.4-alpine@sha256:32bd0639bcc4917ef1fd9363a1d9dd2dd9c498565118b062a10d51e43a5c3a24
+COSIGN_IMG=$(grep -o '^COSIGN_IMAGE=.*' "$SRC/deploy/remote-deploy.sh" | cut -d= -f2) # the VM's Cosign image
 REGISTRY=127.0.0.1:5055
 REPO=$REGISTRY/$NAME/verifylens
 URL=http://127.0.0.1:18090
@@ -63,6 +67,20 @@ CI_DOCKER=$WORK/ci-docker-config
 install -m 700 -d "$CI_DOCKER"
 printf '%s' "$PW" | docker --config "$CI_DOCKER" login "$REGISTRY" -u vlxci --password-stdin >/dev/null
 
+# ---- Cosign test mode (DEP-33): the CI scripts call `cosign`; here it is the pinned container ----
+mkdir -p "$WORK/bin" "$WORK/keys" "$WORK/other-keys"
+# shellcheck disable=SC2016,SC1003 # the wrapper's own $(...) and ${...} must stay literal
+{
+  echo '#!/usr/bin/env bash'
+  echo 'exec docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp --tmpfs /tmp -e COSIGN_PASSWORD= \'
+  echo '  -e DOCKER_CONFIG=/docker-config -v "${DOCKER_CONFIG:?}:/docker-config:ro" \'
+  printf '  -v %q:%q -w "$PWD" %q "$@"\n' "$WORK" "$WORK" "$COSIGN_IMG"
+} >"$WORK/bin/cosign"
+chmod +x "$WORK/bin/cosign"
+for k in keys other-keys; do
+  (cd "$WORK/$k" && DOCKER_CONFIG=$CI_DOCKER "$WORK/bin/cosign" generate-key-pair >/dev/null 2>&1)
+done
+
 # ---- git: origin, CI checkout ("dev"), VM checkout --------------------------
 rm -rf "${WORK:?}/origin.git" "${WORK:?}/dev" "${WORK:?}/vm"
 git init -q --bare "$WORK/origin.git"
@@ -106,13 +124,15 @@ COMPOSE_PROJECT_NAME=$NAME
 COMPOSE_FILE=docker-compose.yml:$WORK/vm.override.yml
 EOF
 export VERIFYLENS_CONTAINER=$NAME-app VERIFYLENS_LOCAL_IMAGE=$NAME/verifylens VERIFYLENS_STATE_DIR=$WORK/state \
-       VERIFYLENS_DEPLOY_ENV=$WORK/deploy.env VERIFYLENS_HEALTH_TIMEOUT=150
+       VERIFYLENS_DEPLOY_ENV=$WORK/deploy.env VERIFYLENS_HEALTH_TIMEOUT=150 \
+       VERIFYLENS_SIGNER_KEY=$WORK/keys/cosign.pub VERIFYLENS_REGISTRY_INSECURE=1
 [[ $VERIFYLENS_CONTAINER != verifylens && $VERIFYLENS_LOCAL_IMAGE != verifylens ]] || exit 1
 
 # ---- helpers: CI side --------------------------------------------------------------
 ci() { # ci <script> [args]: run a CI script with CI credentials and outputs file
   (cd "$WORK/dev" && env REGISTRY_USER=vlxci REGISTRY_PASSWORD="$PW" REGISTRY_INSECURE=1 DOCKER_CONFIG="$CI_DOCKER" \
-    GITHUB_OUTPUT="$WORK/ci-out" PY="$PY" "$@")
+    GITHUB_OUTPUT="$WORK/ci-out" PY="$PY" PATH="$WORK/bin:$PATH" \
+    COSIGN_KEY="${SIGN_KEY:-$WORK/keys/cosign.key}" COSIGN_PUBLIC_KEY="$WORK/keys/cosign.pub" "$@")
 }
 outv() { grep "^$1=" "$WORK/ci-out" | tail -1 | cut -d= -f2-; }
 build() { # build <run_id> [force] -> sets IMAGE INPUTS REUSED REUSE_DIGEST
@@ -121,11 +141,21 @@ build() { # build <run_id> [force] -> sets IMAGE INPUTS REUSED REUSE_DIGEST
     FORCE_REBUILD="${2:-false}" deploy/ci/build.sh >"$LOG/build-$1.log" 2>&1
   IMAGE=$(outv image); INPUTS=$(outv inputs_hash); REUSED=$(outv reused); REUSE_DIGEST=$(outv reuse_digest)
 }
-publish() { # publish <run_id> -> sets DIGEST; then drops the CI-local image (CI and VM are different machines)
+publish() { # publish <run_id> -> sets DIGEST; signs it like the workflow; drops the CI-local image
   : >"$WORK/ci-out"
   ci deploy/ci/publish.sh "$IMAGE" "$INPUTS" >"$LOG/publish-$1.log" 2>&1
   DIGEST=$(outv digest)
+  ci deploy/ci/sign.sh "$REPO@$DIGEST" >"$LOG/sign-$1.log" 2>&1
   docker image rm "$IMAGE" >/dev/null
+}
+verify() { ci deploy/ci/verify.sh "$REPO@$1" >>"$LOG/verify.log" 2>&1; }
+variant() { # variant <base digest> <tag> <label value>: push an unsigned copy with one extra label -> its digest
+  local cid
+  cid=$(docker create "$REPO@$1")
+  docker commit --change "LABEL io.verifylens.test=$3" "$cid" "$REPO:$2" >/dev/null && docker rm "$cid" >/dev/null
+  DOCKER_CONFIG="$CI_DOCKER" docker push -q "$REPO:$2" >"$LOG/push-$2.log" 2>&1
+  docker image rm "$REPO:$2" >/dev/null
+  ci "$PY" deploy/ci/registry.py resolve "$REPO:$2"
 }
 labels() { ci "$PY" deploy/ci/registry.py labels "$REPO@$1"; }
 label() { labels "$1" | jq -r --arg k "$2" '.[$k] // ""'; }
@@ -165,6 +195,8 @@ printf '' >"$WORK/no-exceptions.toml"
 "$PY" "$WORK/dev/deploy/ci/vuln_gate.py" "$LOG/scan-v1/trivy-image.json" "$WORK/no-exceptions.toml" >"$LOG/gate-no-exceptions.log" 2>&1 && ng=0 || ng=$?
 check gate-blocks-without-exceptions DEP-07 "exit $ng, $(grep -c 'no exception' "$LOG/gate-no-exceptions.log") blocking findings" test "$ng" = 1
 publish 101; D1=$DIGEST
+verify "$D1" && vs=0 || vs=$?
+check signed DEP-26 "sign.sh signed v1, verify.sh exit $vs" test "$vs" = 0
 L1=$(labels "$D1")
 check labels DEP-03 "$(jq -c '{revision:."org.opencontainers.image.revision", version:."org.opencontainers.image.version", created:."org.opencontainers.image.created", run:."io.verifylens.ci.run-id", attempt:."io.verifylens.ci.run-attempt", inputs:."io.verifylens.ci.inputs"}' <<<"$L1")" \
   test "$(jq -r '."org.opencontainers.image.revision"' <<<"$L1")" = "$SHA1" -a "$(jq -r '."io.verifylens.ci.build-id"' <<<"$L1")" = "${SHA1:0:7}-run-101-1"
@@ -201,12 +233,23 @@ mark "$D2" 103
 check previous-kept DEP-18 "a no-restart deploy keeps verifylens:previous on v1" \
   test "$(docker image inspect -f '{{.Id}}' "$NAME/verifylens:previous")" = "$(idof "$D1" || echo gone)"
 
+echo "== S3b: inputs tag moved to an unsigned image -> not reused, a new image is built"
+DU=$(variant "$D2" sha-unsigned-1 unsigned)
+verify "$DU" && vu=0 || vu=$?
+check verify-rejects-unsigned DEP-28 "verify.sh on an unsigned copy of v2: exit $vu" test "$vu" != 0
+ci "$PY" deploy/ci/registry.py tag "$REPO@$DU" "inputs-$INPUTS"
+build 111
+check reuse-needs-signature DEP-29 "reused=$REUSED with the inputs tag on the unsigned image" test "$REUSED" = false
+if [[ $REUSED == false ]]; then docker image rm "$IMAGE" >/dev/null; fi
+ci "$PY" deploy/ci/registry.py tag "$REPO@$D2" "inputs-$INPUTS"
+
 echo "== S4: image that never turns healthy -> automatic rollback"
 cid=$(docker create "$REPO@$D2")
 docker commit --change 'CMD ["sleep","infinity"]' --change 'LABEL io.verifylens.ci.build-id=broken-104' "$cid" "$REPO:sha-broken-104" >/dev/null
 docker rm "$cid" >/dev/null
 DOCKER_CONFIG="$CI_DOCKER" docker push -q "$REPO:sha-broken-104" >"$LOG/publish-broken.log" 2>&1
 DB=$(ci "$PY" deploy/ci/registry.py resolve "$REPO:sha-broken-104"); docker image rm "$REPO:sha-broken-104" >/dev/null
+ci deploy/ci/sign.sh "$REPO@$DB" >"$LOG/sign-broken.log" 2>&1 # signed, so this case tests the health rollback
 SHA4=$(commit docs 4)
 deploy s4-broken "$SHA4" "$DB" && rc=0 || rc=$?
 check rollback DEP-18 "exit $rc, running v2 again and healthy, VM checkout reset" \
@@ -221,6 +264,22 @@ deploy s5-bad-digest "$SHA3" "sha256:$(printf '0%.0s' {1..64})" "$SHA2" "x" && r
 check bad-digest DEP-14 "exit $rc, container untouched" test "$rc" != 0 -a "$(started)" = "$before" -a "$(running)" = "$(idof "$D2")"
 deploy s6-wrong-label "$SHA3" "$D2" "$SHA2" "wrong-build-id" && rc=0 || rc=$?
 check wrong-label DEP-14 "exit $rc, container untouched" test "$rc" != 0 -a "$(started)" = "$before"
+
+echo "== S5c/S5d: unsigned image, image signed with another key -> refused on the VM"
+refused() { grep -q 'is not signed by' "$LOG/deploy-$1.log"; }
+deploy s5c-unsigned "$SHA3" "$DU" && rc=0 || rc=$?
+check vm-rejects-unsigned DEP-30 "exit $rc, refused at the signature check, not pulled, container untouched" \
+  test "$rc" != 0 -a "$(started)" = "$before" -a "$(running)" = "$(idof "$D2")" -a -z "$(idof "$DU")" \
+  -a "$(refused s5c-unsigned && echo y)" = y
+DW=$(variant "$D2" sha-wrongkey-1 wrongkey)
+SIGN_KEY=$WORK/other-keys/cosign.key ci deploy/ci/sign.sh "$REPO@$DW" >"$LOG/sign-wrongkey.log" 2>&1
+deploy s5d-wrong-key "$SHA3" "$DW" && rc=0 || rc=$?
+check vm-rejects-wrong-signer DEP-27 "exit $rc, signed by another key: refused, container untouched" \
+  test "$rc" != 0 -a "$(started)" = "$before" -a -z "$(idof "$DW")" -a "$(refused s5d-wrong-key && echo y)" = y
+ok_logs=0
+for f in v1 v2 s3; do grep -q '^Signature OK.' "$LOG/deploy-$f.log" && ok_logs=$((ok_logs + 1)); done
+check vm-verifies-every-deploy DEP-30 "signature check in $ok_logs/3 successful deploy logs (v1, v2, s3 same image)" \
+  test "$ok_logs" = 3
 
 echo "== S7: four more versions -> VM keeps the last 3"
 declare -A D
@@ -252,15 +311,27 @@ ret() { ci "$PY" deploy/ci/retention.py --backend registry --repo "$REPO" --keep
 ret --dry-run --protect "$D1" >"$LOG/retention-dry-protect.json"
 check registry-protect DEP-23 "dry run with --protect v1 keeps v1" \
   test "$(jq --arg d "$D1" '[.keep[].digest] | index($d) != null' "$LOG/retention-dry-protect.json")" = true
+# images <keep|delete> <file>: image digests; sigs_of <keep|delete> <file>: digests the signatures sign
+images() { jq -r --arg k "$1" '[.[$k][] | select(.tags | all(startswith("sha256-")) | not) | .digest] | sort | join(",")' "$2"; }
+sigs_of() { jq -r --arg k "$1" '[.[$k][] | select(.tags | all(startswith("sha256-"))) | .tags[0] | sub("^sha256-"; "sha256:")] | sort | join(",")' "$2"; }
+sorted() { printf '%s\n' "$@" | sort | paste -sd,; }
 ret --protect "${D[3]}" >"$LOG/retention-1.json"
 check registry-retention DEP-21 "deleted: $(jq -r '[.delete[].tags[0]] | join(",")' "$LOG/retention-1.json"); broken kept (grace)" \
-  test "$(jq -r '[.delete[].digest] | sort | join(",")' "$LOG/retention-1.json")" = "$D1" \
+  test "$(images delete "$LOG/retention-1.json")" = "$D1" \
     -a "$(jq --arg d "$DB" '[.keep[].digest] | index($d) != null' "$LOG/retention-1.json")" = true
+check registry-signature-deleted DEP-32 "the signature of the deleted v1 went with it" \
+  test "$(sigs_of delete "$LOG/retention-1.json")" = "$D1"
+verify "$D2" && verify "${D[6]}" && vk=0 || vk=$?
+check signature-survives-retention DEP-32 "kept versions still verify (v2, v6): exit $vk" test "$vk" = 0
 ret --protect "${D[3]}" --now "$(date -u -d '+4 days' +%Y-%m-%dT%H:%M:%SZ)" >"$LOG/retention-2.json"
-check registry-grace DEP-21 "after 4 days the never-deployed image is deleted" \
-  test "$(jq -r '[.delete[].digest] | join(",")' "$LOG/retention-2.json")" = "$DB"
-left=$(ret --dry-run | jq -r '.keep | length')
-check registry-left DEP-21 "$left versions left (v2..v6)" test "$left" = 5
+check registry-grace DEP-21 "after 4 days the never-deployed images (broken, unsigned, wrong key) are deleted" \
+  test "$(images delete "$LOG/retention-2.json")" = "$(sorted "$DB" "$DU" "$DW")"
+check registry-grace-signatures DEP-32 "with their signatures (broken, wrong key)" \
+  test "$(sigs_of delete "$LOG/retention-2.json")" = "$(sorted "$DB" "$DW")"
+ret --dry-run >"$LOG/retention-left.json"
+left=$(images keep "$LOG/retention-left.json" | tr ',' '\n' | grep -c .)
+check registry-left DEP-21 "$left images left (v2..v6), each with its signature" \
+  test "$left" = 5 -a "$(sigs_of keep "$LOG/retention-left.json")" = "$(images keep "$LOG/retention-left.json")"
 
 echo "== S10: credentials"
 check token-not-logged DEP-12 "registry password absent from all logs" bash -c "! grep -rqF -- '$PW' '$LOG'"

@@ -75,17 +75,20 @@ Build once, deploy that image ([spec](docs/specs/deploy-pipeline.md)). Every pus
    `ghcr.io/<owner>/verifylens` (private) with a unique tag
    `sha-<commit>-run-<run id>-<attempt>`. Commits that don't change the image
    (same `Dockerfile`, `.dockerignore`, `backend/`, `frontend/`) in the same week
-   reuse the image already verified, so the site is not restarted.
+   reuse the image already verified, so the site is not restarted. A new image
+   is then **signed** with Cosign (keyless, see below), and the job checks the
+   signature of whatever image it hands on (new, reused or rollback).
 3. **deploy** job: SSHes into the VM and runs
    [deploy/remote-deploy.sh](deploy/remote-deploy.sh): fast-forward the checkout,
-   pull `ghcr.io/<owner>/verifylens@sha256:<digest>` (the VM never builds), check
+   check the image's signature, pull
+   `ghcr.io/<owner>/verifylens@sha256:<digest>` (the VM never builds), check
    its commit and build labels, tag it `verifylens:latest`, update the container,
    wait for "healthy". The job's short-lived token goes to the VM on stdin, is
    used once for `docker login` into a temporary folder, and is deleted.
 4. **record** job: tags the image `deployed-run-<run id>-<attempt>` and deletes
    old versions in GHCR (keeps the last 5 successful ones).
 
-A failed build, test, scan or pull leaves the running site untouched. A
+A failed build, test, scan, signature check or pull leaves the running site untouched. A
 container that never turns healthy is rolled back to the previous image and code.
 
 ### Versions and rollback
@@ -95,8 +98,42 @@ container that never turns healthy is rolled back to the previous image and code
 | Which version runs | `docker inspect verifylens -f '{{.Image}}'`, and `~/.local/state/verifylens/releases.tsv` (time, image digest, image id, commit, build) |
 | Versions on the VM | images of the last 3 successful deploys (older pulled images are removed after each deploy) |
 | Versions in GHCR | last 5 successful deploys (GitHub → Packages → verifylens) |
-| Roll back (normal) | **Actions → Deploy → Run workflow**, `image_digest` = `sha256:...` from `releases.tsv` or the package page. Nothing is built. |
+| Roll back (normal) | **Actions → Deploy → Run workflow**, `image_digest` = `sha256:...` from `releases.tsv` or the package page. Nothing is built. Only signed versions are accepted, so not versions published before signing was added. |
 | Roll back (GitHub down) | on the VM: `docker tag verifylens:previous verifylens:latest && docker compose up -d` |
+
+### Image signing (Cosign)
+
+Only images signed by this repository's own deploy workflow on `main` are
+deployed ([spec](docs/specs/deploy-pipeline.md) DEP-26 to DEP-33).
+
+- **Signing:** the image job signs each new image with **keyless** Cosign: GitHub
+  vouches for the workflow (OIDC), Sigstore issues a 10-minute certificate for
+  `https://github.com/<owner>/<repo>/.github/workflows/deploy.yml@refs/heads/main`,
+  and the signature is logged in the public Rekor transparency log. No key is stored
+  anywhere. The signature sits in GHCR next to the image (tag `sha256-<digest>`) and
+  is deleted together with its image.
+- **Checking:** the image job checks the signature of the image it hands on, and
+  the VM checks it again before pulling or using it, with the official Cosign
+  container (pinned by digest, run as the deploy user, read-only). Anything else
+  (unsigned, another repository, another workflow or branch) is refused, and the
+  running site is left alone.
+- **Check by hand** (any machine with Docker; add `-v ~/.docker:/d:ro -e DOCKER_CONFIG=/d`
+  after `docker login ghcr.io`, because the package is private):
+
+  ```bash
+  docker run --rm ghcr.io/sigstore/cosign/cosign:v3.1.6 verify \
+    --certificate-identity https://github.com/<owner>/<repo>/.github/workflows/deploy.yml@refs/heads/main \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+    ghcr.io/<owner>/verifylens@sha256:<digest>
+  ```
+- **If Sigstore is down:** signing or checking fails, so deploys stop (the site keeps
+  running). Re-run later, or use the offline rollback above.
+- **Renaming or moving the repository** changes the identity: update
+  `SIGNER_IDENTITY` in `deploy/remote-deploy.sh` (the workflow derives its own).
+- The VM needs outbound HTTPS to `ghcr.io` (already) and `tuf-repo-cdn.sigstore.dev`
+  (Sigstore's trust root).
+- **Limit:** whoever holds the VM deploy SSH key can skip the VM's check, because the
+  deploy user can run Docker (spec open question 4).
 
 ### Vulnerability gate
 
@@ -120,6 +157,14 @@ severities), the SBOM and the container test results are kept as workflow artifa
    `docker image ls verifylens`, then `docker image rm <id>` for ones not in use.
    Never use `docker system prune` on the VM.
 5. Redeploy by hand: **Actions → Deploy → Run workflow** (empty `image_digest`).
+
+### First run after adding signing (checklist)
+
+1. The image job shows **Sign the published image** and **Signature check** passing.
+   The first run builds a new image even if the code did not change, because the
+   image from before signing is unsigned (DEP-29).
+2. The deploy job log shows `Signature OK.` before the pull.
+3. Run the "Check by hand" command above for the deployed digest.
 
 ### One-time setup
 

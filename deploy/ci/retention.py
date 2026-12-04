@@ -13,6 +13,8 @@ Policy (plan()):
   - Never delete a --protect digest (running and rollback image), the newest
     successful version, or an untagged version (on GHCR these can be the
     platform/attestation manifests of a kept image). Refuse to run if the plan would leave no successful version.
+  - A Cosign signature (tag sha256-<image hex>[.sig|.att]) is kept exactly as long
+    as the image it signs, and is never counted as a version (DEP-32).
 
 Backends:
   ghcr      GitHub REST API (GITHUB_TOKEN env; needs packages: write and admin on
@@ -34,6 +36,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from registry import Registry, split_ref  # noqa: E402
 
 DEPLOYED = re.compile(r"^deployed-run-(\d+)-(\d+)$")
+SIGNATURE = re.compile(r"^sha256-([0-9a-f]{64})(?:\.(?:sig|att|sbom))?$")
+
+
+def signature_subject(tag: str) -> str | None:
+    """'sha256-<hex>[.sig]' (where Cosign stores a signature) -> 'sha256:<hex>' of the signed image."""
+    m = SIGNATURE.match(tag)
+    return f"sha256:{m.group(1)}" if m else None
+
+
+def signed_image(version: dict) -> str | None:
+    """Digest of the image this version signs, if every tag of it is a signature tag."""
+    subjects = {signature_subject(t) for t in version["tags"]}
+    return subjects.pop() if version["tags"] and len(subjects) == 1 and None not in subjects else None
 
 
 class PolicyError(Exception):
@@ -50,6 +65,8 @@ def plan(versions: list[dict], keep: int, grace_days: float, protect: set[str], 
     """versions: [{id, digest, tags, created (aware datetime)}] -> {keep: {digest: reason}, delete: [version]}."""
     if keep < 1:
         raise PolicyError("keep must be >= 1")
+    signatures = [v for v in versions if signed_image(v)]
+    versions = [v for v in versions if not signed_image(v)]
     deployed = sorted((v for v in versions if deploy_order(v["tags"])), key=lambda v: deploy_order(v["tags"]),
                       reverse=True)
     keep_map: dict[str, str] = {}
@@ -65,6 +82,11 @@ def plan(versions: list[dict], keep: int, grace_days: float, protect: set[str], 
         elif not deploy_order(v["tags"]) and now - v["created"] < dt.timedelta(days=grace_days):
             keep_map.setdefault(v["digest"], f"not deployed, younger than {grace_days} days")
     delete = [v for v in versions if v["digest"] not in keep_map]
+    for sig in signatures:  # DEP-32: a signature lives exactly as long as its image
+        if signed_image(sig) in keep_map:
+            keep_map.setdefault(sig["digest"], f"signature of {signed_image(sig)[:19]}")
+        else:
+            delete.append(sig)
 
     if deployed and deployed[0]["digest"] not in keep_map:
         raise PolicyError("plan would delete the newest successful version")
@@ -132,6 +154,9 @@ class LocalRegistry:
             d = self.reg.resolve(tag)
             by_digest.setdefault(d, {"id": d, "digest": d, "tags": []})["tags"].append(tag)
         for v in by_digest.values():
+            if signed_image(v):  # Sigstore bundle index: no image labels; follows its image (DEP-32)
+                v["created"] = dt.datetime.now(dt.timezone.utc)
+                continue
             created = self.reg.labels(v["digest"]).get("org.opencontainers.image.created", "")
             v["created"] = _parse_time(created) if created else dt.datetime.now(dt.timezone.utc)
         return list(by_digest.values())
