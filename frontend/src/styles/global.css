@@ -1691,14 +1691,44 @@ h3 {
   padding: 0;
   background: none;
 }
+/* The box (not the table) carries border, radius and shadow, so the header
+   tint fills the full width and every corner stays rounded. */
+.report-table {
+  overflow: hidden;
+  margin: 12px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-inner);
+  box-shadow: var(--card-shadow);
+}
+.report-table-scroll {
+  overflow-x: auto;
+}
 .report-markdown table {
-  display: block;
-  overflow: auto;
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--r-inner);
+}
+.report-markdown table.is-collapsed tbody tr:nth-child(n + 11) {
+  display: none;
+}
+.report-markdown table.is-collapsed tbody tr:nth-child(10) td {
+  border-bottom: 0;
+}
+.report-table-toggle {
+  display: block;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--forest);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.report-table-toggle:hover {
+  background: rgba(31, 61, 31, 0.1);
 }
 .report-markdown th,
 .report-markdown td {
