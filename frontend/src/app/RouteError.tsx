@@ -19,7 +19,7 @@ function ErrorCard({
           </div>
           <h1 className="h2-like">{title}</h1>
           <p className="muted">{message}</p>
-          <div className="password-actions recovery-actions">
+          <div className="error-actions">
             <Link className="primary-button" to="/">
               Go to the start page
             </Link>

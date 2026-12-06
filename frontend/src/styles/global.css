@@ -780,6 +780,13 @@ h3 {
   flex-wrap: wrap;
   margin-top: 22px;
 }
+/* Error / not-found card buttons, centred under the centred title and message. */
+.error-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
 .login-bottom-note {
   display: flex;
   align-items: center;
@@ -1794,13 +1801,20 @@ h3 {
   gap: 7px;
   padding: 0 16px;
   border-radius: var(--pill);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  /* Same field look as every other input (see .search-input-container). */
+  background: var(--field);
+  border: 1px solid var(--field-border);
   color: var(--subtle);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 .history-search:focus-within {
   border-color: var(--ink);
-  background: var(--field);
+  box-shadow: 0 0 0 4px var(--ink-ring);
+}
+.history-search input::placeholder {
+  color: var(--placeholder);
 }
 .history-search input {
   width: 175px;
@@ -1848,7 +1862,8 @@ h3 {
 }
 .history-table th {
   padding: 14px 28px;
-  background: var(--surface-2);
+  /* Translucent forest tint: blends with the see-through card instead of a flat pale strip. */
+  background: rgba(31, 61, 31, 0.1);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   font-size: 11px;
@@ -1866,7 +1881,7 @@ h3 {
   border-bottom: 0;
 }
 .history-table tbody tr:hover {
-  background: #fafafa;
+  background: rgba(31, 61, 31, 0.07);
 }
 .history-table td:first-child strong {
   display: block;
@@ -2025,32 +2040,6 @@ html:has(.record-dialog[open]) {
   color: var(--forest);
   font-size: 12px;
   font-weight: 700;
-}
-.admin-info {
-  display: flex;
-  gap: 14px;
-  margin-bottom: 26px;
-  padding: 20px 24px;
-  border-radius: var(--r-card);
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  box-shadow: var(--card-shadow);
-  -webkit-backdrop-filter: var(--card-blur);
-  backdrop-filter: var(--card-blur);
-}
-.admin-info > svg {
-  flex-shrink: 0;
-  color: var(--forest);
-}
-.admin-info strong {
-  font-size: 14px;
-}
-.admin-info p {
-  max-width: 850px;
-  margin: 6px 0 0;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--muted);
 }
 .admin-grid {
   display: grid;

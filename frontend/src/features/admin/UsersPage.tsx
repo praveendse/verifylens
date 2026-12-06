@@ -261,17 +261,6 @@ export function UsersPage() {
           </span>
         }
       />
-      <div className="admin-info">
-        <ShieldCheck size={19} aria-hidden="true" />
-        <div>
-          <strong>Role-based access control</strong>
-          <p>
-            Admins can create user accounts and use all application features. Standard users can search,
-            verify, download reports, and view their permitted history. The backend enforces these permissions
-            for every request.
-          </p>
-        </div>
-      </div>
       <div className="admin-grid">
         <CreateUserCard />
         <TeamMembersCard />
