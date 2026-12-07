@@ -95,3 +95,72 @@ def test_split_ref(ref, expected):
 def test_split_ref_needs_registry_host():
     with pytest.raises(registry.RegistryError):
         registry.split_ref("verifylens:latest")
+
+
+def sig(subject, n, age_days=10, suffix=""):
+    """A Cosign signature version: tag sha256-<subject hex>[.sig] (DEP-26)."""
+    return v(n, [f"sha256-{subject['digest'].removeprefix('sha256:')}{suffix}"], age_days)
+
+
+def test_signature_follows_a_kept_image():
+    """DEP-32: a kept image keeps its signature, even past the grace period."""
+    img = deployed(1, 100)
+    s = sig(img, 900, age_days=30)
+    p = retention.plan([img, s], keep=5, grace_days=3, protect=set(), now=NOW)
+    assert s["digest"] in p["keep"] and p["delete"] == []
+
+
+def test_signature_is_deleted_with_its_image():
+    """DEP-32: no grace period for the signature of a deleted image."""
+    vs = [deployed(i, 100 + i) for i in range(1, 8)]
+    sigs = [sig(x, 900 + i, age_days=0) for i, x in enumerate(vs)]
+    p = retention.plan(vs + sigs, keep=5, grace_days=3, protect=set(), now=NOW)
+    deleted = {x["digest"] for x in p["delete"]}
+    assert deleted == {vs[0]["digest"], vs[1]["digest"], sigs[0]["digest"], sigs[1]["digest"]}
+
+
+def test_signature_of_a_protected_or_young_image_is_kept():
+    """DEP-32 with DEP-23 and the grace period."""
+    vs = [deployed(i, 100 + i) for i in range(1, 8)]
+    young = v(50, ["sha-new-run-1-1"], age_days=1)
+    sigs = [sig(vs[0], 901), sig(young, 902)]
+    p = retention.plan(vs + [young] + sigs, keep=5, grace_days=3, protect={vs[0]["digest"]}, now=NOW)
+    assert all(s["digest"] in p["keep"] for s in sigs)
+
+
+def test_orphan_signature_is_deleted():
+    """DEP-32: the signed image no longer exists."""
+    gone = v(77, ["sha-gone"])
+    s = sig(gone, 901, age_days=0)
+    p = retention.plan([deployed(1, 100), s], keep=5, grace_days=3, protect=set(), now=NOW)
+    assert [x["digest"] for x in p["delete"]] == [s["digest"]]
+
+
+def test_signatures_are_not_counted_as_versions():
+    """DEP-32: keep=5 still keeps five images when signatures are present."""
+    vs = [deployed(i, 100 + i) for i in range(1, 8)]
+    sigs = [sig(x, 900 + i) for i, x in enumerate(vs)]
+    p = retention.plan(vs + sigs, keep=5, grace_days=3, protect=set(), now=NOW)
+    kept_images = {d for d in p["keep"] if d in {x["digest"] for x in vs}}
+    assert len(kept_images) == 5
+
+
+def test_legacy_sig_suffix_is_a_signature_too():
+    """DEP-32: older Cosign versions store sha256-<hex>.sig."""
+    vs = [deployed(i, 100 + i) for i in range(1, 8)]
+    old_sig = sig(vs[0], 901, age_days=0, suffix=".sig")
+    p = retention.plan(vs + [old_sig], keep=5, grace_days=3, protect=set(), now=NOW)
+    assert old_sig["digest"] in {x["digest"] for x in p["delete"]}
+
+
+@pytest.mark.parametrize("tag,subject", [
+    ("sha256-" + "a" * 64, "sha256:" + "a" * 64),
+    ("sha256-" + "b" * 64 + ".sig", "sha256:" + "b" * 64),
+    ("sha256-" + "c" * 64 + ".att", "sha256:" + "c" * 64),
+    ("sha-abc-run-1-1", None),
+    ("sha256-" + "a" * 63, None),
+    ("deployed-run-1-1", None),
+])
+def test_signature_subject(tag, subject):
+    """DEP-32: which tags are Cosign signatures, and of which image."""
+    assert retention.signature_subject(tag) == subject

@@ -1,8 +1,8 @@
 # Continuous deployment, build once: every push to main runs the frontend and
-# backend checks, builds the image ONCE (reusing unchanged layers from the
-# Actions cache), tests it as a container, scans it,
-# publishes it to GHCR and deploys that exact image (by digest) to the Azure VM.
-# The VM never builds. Spec: docs/specs/deploy-pipeline.md
+# backend checks, builds the image ONCE, tests it as a container, scans it,
+# publishes it to GHCR, signs it (Cosign keyless) and deploys that exact image
+# (by digest) to the Azure VM. Only images signed by this workflow on main are
+# deployed, checked here and again on the VM. The VM never builds. Spec: docs/specs/deploy-pipeline.md
 # One-time setup (secrets, VM user): DEPLOY.md, "Automatic deploys".
 name: Deploy
 
@@ -38,7 +38,7 @@ jobs:
   backend:
     uses: ./.github/workflows/backend.yml
 
-  # Build (or reuse), test, scan and publish. The only job that can push images.
+  # Build (or reuse), test, scan, publish and sign. The only job that can push or sign images.
   image:
     needs: [frontend, backend]
     if: github.ref == 'refs/heads/main'
@@ -47,6 +47,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write   # Cosign keyless signing (DEP-26): OIDC token for a Sigstore certificate
     outputs:
       ref: ${{ steps.result.outputs.ref }}
       digest: ${{ steps.result.outputs.digest }}
@@ -56,6 +57,9 @@ jobs:
       REGISTRY_USER: ${{ github.actor }}
       REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
       PY: python
+      # The only identity whose signatures are deployed (DEP-27). Must match
+      # SIGNER_IDENTITY in deploy/remote-deploy.sh.
+      SIGNER_IDENTITY: ${{ github.server_url }}/${{ github.repository }}/.github/workflows/deploy.yml@refs/heads/main
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v7
@@ -68,6 +72,11 @@ jobs:
           echo "DOCKER_CONFIG=$RUNNER_TEMP/docker-config" >> "$GITHUB_ENV"
           printf '%s' "$REGISTRY_PASSWORD" |
             docker --config "$RUNNER_TEMP/docker-config" login ghcr.io -u "$REGISTRY_USER" --password-stdin
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
 
       - name: Use a retained version (manual rollback)
         id: pick
@@ -147,6 +156,12 @@ jobs:
           INPUTS_HASH: ${{ steps.build.outputs.inputs_hash }}
         run: deploy/ci/publish.sh "$IMAGE" "$INPUTS_HASH"
 
+      - name: Sign the published image (keyless)
+        if: steps.build.outputs.reused == 'false'
+        env:
+          REF: ${{ steps.publish.outputs.ref }}
+        run: deploy/ci/sign.sh "$REF"
+
       - name: Package must be private
         if: steps.build.outputs.reused == 'false'
         env:
@@ -167,6 +182,12 @@ jobs:
             echo "build_id=$(jq -r '."io.verifylens.ci.build-id" // ""' labels.json)"
           } | tee -a "$GITHUB_OUTPUT"
           echo "Deploying \`$IMAGE_REPO@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # Every path (new build, reuse, rollback digest) must hand over a signed image (DEP-28).
+      - name: Signature check
+        env:
+          REF: ${{ steps.result.outputs.ref }}
+        run: deploy/ci/verify.sh "$REF"
 
       - name: Keep test and scan reports
         if: always()

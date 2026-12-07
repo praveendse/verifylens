@@ -7,6 +7,7 @@
 #          REGISTRY_USER/REGISTRY_PASSWORD (read-only lookup of the inputs tag),
 #          BUILD_CACHE_FROM/BUILD_CACHE_TO (optional, both or neither: BuildKit
 #          cache specs, e.g. type=gha,...; adds deploy/ci/compose.cache.yml)
+#          SIGNER_IDENTITY or COSIGN_PUBLIC_KEY (verify.sh: only signed images are reused)
 # Outputs: build_id, tag, image, inputs_hash, reused (true/false), reuse_digest
 # shellcheck source=deploy/ci/lib.sh
 source "$(dirname "$0")/lib.sh"
@@ -30,10 +31,15 @@ out inputs_hash "$inputs_hash"
 
 if [[ ${FORCE_REBUILD:-false} != true ]]; then
   if digest=$("$PY" "$CI_DIR/registry.py" resolve "$REPO:inputs-$inputs_hash" 2>/dev/null); then
-    echo "Inputs unchanged this week (inputs-$inputs_hash): reusing verified image $digest"
-    out reused true
-    out reuse_digest "$digest"
-    exit 0
+    # The inputs tag can be moved by anyone who can write to the package: reuse
+    # only an image signed by this pipeline (DEP-29), otherwise build a new one.
+    if "$CI_DIR/verify.sh" "$REPO@$digest"; then
+      echo "Inputs unchanged this week (inputs-$inputs_hash): reusing verified image $digest"
+      out reused true
+      out reuse_digest "$digest"
+      exit 0
+    fi
+    echo "::warning::inputs-$inputs_hash points to $digest, which is not signed by this pipeline: building a new image"
   fi
 fi
 out reused false

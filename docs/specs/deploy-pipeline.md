@@ -6,7 +6,8 @@ Status: Draft (2026-12-01; not yet reviewed). Implementation tracked in
 The image that passed the tests and the security gate is the image that runs on
 the VM: built once by GitHub Actions, published to GHCR, pulled by digest. A
 failed deploy restores the last good version. Old versions are cleaned up
-without ever removing the running or rollback version.
+without ever removing the running or rollback version. Only images signed by
+this repository's `main` pipeline are deployed (Cosign keyless signing).
 
 ## Today (before this change)
 `deploy.yml` runs the frontend and backend checks, then `remote-deploy.sh`
@@ -30,6 +31,10 @@ A manual `docker compose up -d --build` on the VM keeps working.
 - **Inputs hash**: hash of everything that goes into the image
   (`Dockerfile`, `.dockerignore`, `backend/`, `frontend/` git trees) plus the
   ISO week. Same inputs in the same week reuse the already-verified image.
+- **Pipeline identity**: the Sigstore certificate identity of this repository's
+  deploy workflow on `main`:
+  `https://github.com/<owner>/<repo>/.github/workflows/deploy.yml@refs/heads/main`,
+  issued for the OIDC issuer `https://token.actions.githubusercontent.com`.
 - **Successful version**: an image that became healthy on the VM. Marked in
   GHCR with a `deployed-run-<run_id>-<attempt>` tag and on the VM in the
   release log.
@@ -71,6 +76,15 @@ A manual `docker compose up -d --build` on the VM keeps working.
 | DEP-24 | VM cleanup only removes images pulled from the configured registry repository (`ghcr.io/<owner>/verifylens`). It never runs `docker system prune`, `image prune` or `builder prune`. | Tested (local) |
 | **Operations** | | |
 | DEP-25 | DEPLOY.md explains: how a deploy works, manual rollback, the exception file, what to check after the first run. | Review |
+| **Signing (Cosign keyless)** | | |
+| DEP-26 | Every newly published image is signed in the image job with Cosign v3.1.6 keyless signing, after the container test, scan and push. The job's GitHub OIDC token (`id-token: write`, image job only) gets a short-lived Sigstore certificate for the pipeline identity; the signature is recorded in the public Rekor transparency log and stored in GHCR next to the image (tag `sha256-<image digest>`). No signing key exists or is stored. If signing fails, the job fails and nothing is deployed. | Tested (local, test key): `lifecycle.sh` check `signed`. GitHub trial 2026-12-03 (run 47045837228, temporary `cosign-trial.yml`, real GHCR and Sigstore): keyless signing worked, signature stored in GHCR. **Not yet run by `deploy.yml` on main.** |
+| DEP-27 | **Verification policy**, the same in CI and on the VM: a signature for the exact digest, a certificate for the pipeline identity (exact match, not a pattern) from the GitHub Actions OIDC issuer, and an entry in the transparency log. An unsigned image, or one signed by another repository, workflow or branch (including pull requests and feature branches), is rejected. | Tested (local, test key): `lifecycle.sh` checks `vm-rejects-unsigned`, `vm-rejects-wrong-signer`. GitHub trial 2026-12-03 (run 47045837228, temporary `cosign-trial.yml`, real GHCR and Sigstore): unsigned image refused; the trial's signature accepted for its own identity and refused for the `main` identity. |
+| DEP-28 | The image job verifies (DEP-27) the digest it hands to the deploy job, on every path: new build, reused image and manual rollback. A failure stops the run before the VM is contacted. | Tested (local): `lifecycle.sh` check `verify-rejects-unsigned` |
+| DEP-29 | Reuse (DEP-04) only reuses an image that passes DEP-27; otherwise it builds a new one. This covers images published before signing existed, and an `inputs-<hash>` tag moved to another image by anyone with write access to the package. | Tested (local): `lifecycle.sh` check `reuse-needs-signature` |
+| DEP-30 | The VM verifies (DEP-27) before it pulls or uses the image, also when the image is already on the VM (rollback, re-run). It runs the official Cosign container pinned by digest (`ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40…`) as the deploy user (not root), read-only, without capabilities, with the temporary registry login (DEP-11) mounted read-only. A failure stops the deploy before the running container is touched. | Tested (local, test key): `lifecycle.sh` checks `vm-rejects-unsigned` (not pulled, container untouched), `vm-verifies-every-deploy`. GitHub trial 2026-12-03 (run 47045837228, temporary `cosign-trial.yml`, real GHCR and Sigstore): the VM's `verify_signature` function, run against the private package: right identity accepted, `main` identity refused, refused without a registry login; its `SIGNER_IDENTITY` matches the workflow's. **Not yet run on the VM** (needs outbound access to `tuf-repo-cdn.sigstore.dev`). |
+| DEP-31 | Manual rollback by digest (DEP-19) works only for signed images. Versions published before signing existed are refused; the offline fallback in DEPLOY.md (`verifylens:previous` on the VM) still works. | Tested (local): unsigned rollback refused (`vm-rejects-unsigned`), signed rollbacks pass (`rollback-local`, `rollback-pull`) |
+| DEP-32 | GHCR retention (DEP-21) keeps a signature exactly as long as the image it signs: a `sha256-<digest>` version is kept when `<digest>` is kept, and deleted when that image is deleted or no longer exists. Signatures are never counted as versions. | Tested: `test_retention.py` (`test_signature_*`, `test_orphan_signature_is_deleted`, `test_legacy_sig_suffix_is_a_signature_too`); local registry: `lifecycle.sh` checks `registry-signature-deleted`, `signature-survives-retention`, `registry-grace-signatures`, `registry-left`. GitHub trial 2026-12-03 (run 47045837228, temporary `cosign-trial.yml`, real GHCR and Sigstore): GHCR stores the signature as a version tagged `sha256-<image digest>`; a retention dry run listed it as the signature of the trial image |
+| DEP-33 | **Test mode:** `lifecycle.sh` signs with a throwaway key pair (no network, no transparency log) and runs the same scripts with `COSIGN_PUBLIC_KEY` (CI scripts) and `VERIFYLENS_SIGNER_KEY` (VM script) set. The workflow never sets either; on the VM only the deploy user or root could, and they already control Docker. | Tested (local): `lifecycle.sh` (42 passed, 0 failed, 2026-12-03) |
 
 ## Acceptance criteria
 - **DEP-01/09/14** Given a push to main, when the workflow succeeds, then the
@@ -87,6 +101,15 @@ A manual `docker compose up -d --build` on the VM keeps working.
   container's `StartedAt` does not change.
 - **DEP-18** Given an image whose health check fails, when it is deployed, then
   the previous image is running and healthy again and the job fails.
+- **DEP-26/30** Given a push to main, when the workflow succeeds, then
+  `cosign verify` with the pipeline identity passes for the running image's
+  digest, and the deploy log shows the VM's verification.
+- **DEP-27/30** Given an image pushed to GHCR without a signature, or signed
+  by another key or identity, when it is deployed (rollback digest or a
+  direct `remote-deploy.sh` call), then the deploy stops and the running
+  container's `StartedAt` is unchanged.
+- **DEP-29** Given an `inputs-<hash>` tag that points to an unsigned image,
+  when the workflow runs, then it builds, signs and deploys a new image.
 - **DEP-21/22/23** Given 7 successful deploys, then GHCR holds the latest 5, the
   VM holds the latest 3, and the running and rollback images are among them.
 
@@ -100,11 +123,29 @@ A manual `docker compose up -d --build` on the VM keeps working.
 | Actions cache empty, evicted (10 GB per repository, least recently used first) or unreachable | Full build as before; slower, not a failure (DEP-26) |
 | Rollback image missing on VM | Rollback cannot run; the job fails loudly (site may be down). Mitigated by DEP-23 |
 | VM has old locally built images (before this change) | Not removed automatically (DEP-24); one-time manual cleanup in DEPLOY.md |
+| Sigstore (Fulcio, Rekor) unreachable while signing | Signing fails, nothing is deployed, the site keeps running. Re-run later |
+| Sigstore trust root (`tuf-repo-cdn.sigstore.dev`) or GHCR unreachable from the VM | VM verification fails, deploy stops before the container is touched |
+| Rollback to a version published before signing | Refused (DEP-31); use the offline fallback in DEPLOY.md |
 | New unfixed CRITICAL published for a Debian package | Gate fails until an exception is added or the base image is updated (by design, DEP-07) |
 
 ## Out of scope
-Multi-architecture images, image signing (cosign) and provenance verification
-on the VM, a staging environment, blue-green deploys, moving off Debian 12.
+Multi-architecture images, SLSA build provenance attestations, signing the
+SBOM, a staging environment, blue-green deploys, moving off Debian 12.
+
+## Signing: what it protects against
+- **Protects against:** deploying an image that this repository's `main`
+  pipeline did not build, test and scan. For example, an image pushed to GHCR
+  with a leaked package token and then given as a rollback digest, or
+  reached through a moved `inputs-<hash>` tag. Image labels (DEP-14) do not
+  help here, because anyone who builds an image can set any label.
+- **Does not protect against:** someone who can push to `main` or change the
+  workflow (their builds are signed like ours), or someone with the VM deploy
+  SSH key. The deploy script arrives over SSH and the deploy user can run
+  Docker, so they can skip the check. A forced SSH command would close this
+  (open question 4).
+- **Public record:** each signature is a public Rekor entry with the
+  repository, workflow, commit SHA and image digest. The repository is
+  public already. The image itself stays in the private package.
 
 ## Verified facts (GitHub docs, read 2026-12-01)
 - "Container image storage and bandwidth for the Container registry is currently
@@ -126,3 +167,6 @@ on the VM, a staging environment, blue-green deploys, moving off Debian 12.
 2. If GHCR rejects deletion with `GITHUB_TOKEN`, use a fine-grained PAT stored
    as a secret, or keep cleanup manual?
 3. Debian 12 is now `oldstable`. When to move the base to Debian 13?
+4. Restrict the VM deploy key with a forced command (`command=` in
+   `authorized_keys`) that runs a fixed, root-owned deploy script, so the
+   VM's signature check (DEP-30) cannot be bypassed with that key.
