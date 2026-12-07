@@ -7,7 +7,7 @@ Crow's foot notation. Uses the Playwright Chromium the app already installs.
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-W, H = 1420, 670
+W, H = 1460, 960
 INK, MUTED, LINE = "#0f172a", "#475569", "#334155"
 FONT = "Noto Sans, Liberation Sans, Arial, sans-serif"
 MONO = "DejaVu Sans Mono, Liberation Mono, Consolas, monospace"
@@ -36,6 +36,14 @@ REFRESH = [("PK", "id", "INTEGER", False), ("FK", "user_id", "INTEGER", False),
            ("", "token_version", "INTEGER", False), ("", "created_at", "DATETIME", False),
            ("", "expires_at", "DATETIME", False), ("", "family_expires_at", "DATETIME", False),
            ("", "replaced_at", "DATETIME", True), ("", "revoked_at", "DATETIME", True)]
+GEMINI = [("PK", "id", "INTEGER", False), ("IX", "created_at", "DATETIME", False),
+          ("", "model", "VARCHAR", False), ("", "purpose", "VARCHAR", False),
+          ("", "ok", "BOOLEAN", False), ("", "input_tokens", "INTEGER", False),
+          ("", "output_tokens", "INTEGER", False), ("", "thinking_tokens", "INTEGER", False),
+          ("", "mode", "VARCHAR", True), ("", "accepted", "BOOLEAN", True),
+          ("IX", "search_id", "INTEGER", True), ("", "cost_usd", "FLOAT", True)]
+VERDICT = [("PK", "key", "VARCHAR", False), ("", "verification_json", "VARCHAR", False),
+           ("IX", "created_at", "DATETIME", False)]
 RESET = [("PK", "id", "INTEGER", False), ("FK", "user_id", "INTEGER", False),
          ("UK", "token_hash", "VARCHAR", False), ("", "created_at", "DATETIME", False),
          ("", "expires_at", "DATETIME", False), ("", "used_at", "DATETIME", True),
@@ -75,9 +83,10 @@ def table(x, y, name, purpose, rows):
     return h
 
 
-def path(points):
+def path(points, dashed=False):
     d = " ".join(f"{'M' if i == 0 else 'L'} {px} {py}" for i, (px, py) in enumerate(points))
-    out.append(f'<path d="{d}" fill="none" stroke="{LINE}" stroke-width="1.6"/>')
+    dash = ' stroke-dasharray="6 5"' if dashed else ""
+    out.append(f'<path d="{d}" fill="none" stroke="{LINE}" stroke-width="1.6"{dash}/>')
 
 
 def end(x, y, d, kind):
@@ -104,9 +113,9 @@ def label(x, y, lines, anchor="middle"):
 
 
 out.append(f'<text x="30" y="34" font-size="14" fill="#334155"><tspan font-weight="700" letter-spacing="0.8">'
-           f'DATABASE</tspan><tspan fill="{MUTED}">  SQLite (SQLModel), data/search_history.db, 4 tables</tspan></text>')
+           f'DATABASE</tspan><tspan fill="{MUTED}">  SQLite (SQLModel), data/search_history.db, 6 tables</tspan></text>')
 
-SX, UX, RX = 30, 510, 990
+SX, UX, RX = 70, 550, 1030
 TOP = 60
 table(SX, TOP, "searchrecord", "one search", SEARCH)
 table(UX, TOP, "user", "account + role", USER)
@@ -117,18 +126,45 @@ table(RX, RESET_Y, "passwordresettoken", "reset link", RESET)
 uid = row_y(TOP, 0)  # user.id
 # user 1 -- 0..N searchrecord (user_id may be NULL: unlinked when the user is deleted)
 s_uid = row_y(TOP, 11)
-path([(UX, uid), (470, uid), (470, s_uid), (SX + TW, s_uid)])
+path([(UX, uid), (510, uid), (510, s_uid), (SX + TW, s_uid)])
 end(UX, uid, 1, "zero_one")
 end(SX + TW, s_uid, -1, "many")
-label(470, 250, ["owns", "1:N"])
+label(510, 250, ["owns", "1:N"])
 # user 1 -- 0..N refreshtoken / passwordresettoken (user_id required)
 r_uid, p_uid = row_y(TOP, 1), row_y(RESET_Y, 1)
-path([(UX + TW, uid), (950, uid), (950, r_uid), (RX, r_uid)])
-path([(950, r_uid), (950, p_uid), (RX, p_uid)])
+path([(UX + TW, uid), (990, uid), (990, r_uid), (RX, r_uid)])
+path([(990, r_uid), (990, p_uid), (RX, p_uid)])
 end(UX + TW, uid, -1, "one")
 end(RX, r_uid, 1, "many")
 end(RX, p_uid, 1, "many")
-label(950, 250, ["has", "1:N"])
+label(990, 250, ["has", "1:N"])
+
+# Second row: Gemini bookkeeping (no foreign keys)
+GY = 530
+table(SX, GY, "geminicall", "one Gemini request", GEMINI)
+table(UX, 660, "verdictcache", "reused verdict", VERDICT)
+# searchrecord 1 -- 0..N geminicall: search_id is indexed, not a foreign key
+s_id, g_sid = row_y(TOP, 0), row_y(GY, 10)
+path([(SX, s_id), (SX - 34, s_id), (SX - 34, g_sid), (SX, g_sid)], dashed=True)
+end(SX, s_id, 1, "zero_one")
+end(SX, g_sid, 1, "many")
+label(SX - 34, 300, ["logs", "1:N"])
+
+# Retention (under passwordresettoken)
+KX, KY = RX, 660
+keep = [
+    ("verdictcache", "7 days, purged at startup"),
+    ("geminicall", "90 days"),
+    ("verdictcache.key", "SHA-256 of every input"),
+    ("search_id", "no foreign key"),
+]
+kh = 40 + len(keep) * 22
+out.append(f'<rect x="{KX}" y="{KY}" width="{TW}" height="{kh}" rx="6" fill="#fffbeb" stroke="#a16207" stroke-width="1.5"/>')
+out.append(f'<text x="{KX + 14}" y="{KY + 25}" font-size="14" font-weight="700" fill="#713f12">Retention and keys</text>')
+for i, (k, v) in enumerate(keep):
+    ty = KY + 50 + i * 22
+    out.append(f'<text x="{KX + 14}" y="{ty}" font-size="12.5" font-family="{MONO}" fill="#713f12">{k}</text>'
+               f'<text x="{KX + 168}" y="{ty}" font-size="12.5" fill="#713f12">{v}</text>')
 
 # Constraints and values (under the user table)
 NX, NY, NW = UX, 400, TW
@@ -153,17 +189,20 @@ for i, (k, v) in enumerate(notes):
 # Legend
 ly = H - 22
 items = [("PK", "primary key"), ("FK", "foreign key → user.id (indexed)"), ("UK", "unique"), ("IX", "indexed")]
-for (key, text), lx in zip(items, (30, 170, 430, 540)):
+for (key, text), lx in zip(items, (70, 210, 470, 580)):
     fill, stroke = BADGE[key]
     out.append(f'<rect x="{lx}" y="{ly - 12}" width="30" height="16" rx="3" fill="{fill}" stroke="{stroke}"/>'
                f'<text x="{lx + 15}" y="{ly}" font-size="10.5" font-weight="700" fill="{stroke}" text-anchor="middle">{key}</text>'
                f'<text x="{lx + 38}" y="{ly}" font-size="12.5" fill="{MUTED}">{text}</text>')
-out.append(f'<text x="660" y="{ly}" font-size="12.5" fill="{MUTED}">null = optional (NULL allowed)</text>')
+out.append(f'<text x="700" y="{ly}" font-size="12.5" fill="{MUTED}">null = optional (NULL allowed)</text>')
 # Crow's foot key: draw the real symbols
-for sx, kind, text in ((910, "one", "exactly one"), (1060, "zero_one", "zero or one"), (1215, "many", "zero or many")):
+for sx, kind, text in ((930, "one", "exactly one"), (1080, "zero_one", "zero or one"), (1235, "many", "zero or many")):
     path([(sx, ly - 4), (sx + 44, ly - 4)])
     end(sx + 44, ly - 4, 1, kind)
     out.append(f'<text x="{sx + 52}" y="{ly}" font-size="12.5" fill="{MUTED}">{text}</text>')
+
+path([(SX, ly - 30), (SX + 44, ly - 30)], dashed=True)
+out.append(f'<text x="{SX + 52}" y="{ly - 26}" font-size="12.5" fill="{MUTED}">logical link, no foreign key</text>')
 
 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="{FONT}">'
        f'<rect width="100%" height="100%" fill="#ffffff"/>' + "".join(out) + "</svg>")
