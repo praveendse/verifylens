@@ -10,6 +10,7 @@ from app.dto.models import SearchRequest, SearchResponse
 from app.infra.db.models import User
 from app.infra.db.repository import SearchRepository
 from app.services import gemini_usage
+from app.services.concurrency import VerificationSlots
 from app.services.gemini_service import GeminiUnavailableError
 from app.services.pipeline_service import PipelineService
 from app.services.search_errors import code_for
@@ -32,6 +33,21 @@ class SearchFailedError(Exception):
 
 
 def run_search(
+    session: Session, pipeline: PipelineService, user: User, request: SearchRequest,
+    slots: VerificationSlots | None = None,
+) -> SearchResponse:
+    """Raises SearchBusyError (nothing saved) when no slot frees up in time."""
+    if slots is None:
+        return _run(session, pipeline, user, request)
+    # End the read transaction left by sign-in checks: it holds a pooled
+    # connection, and searches waiting here must not hold the pool (15
+    # connections) while history pages queue for one. Found by the Locust test.
+    session.rollback()
+    with slots.acquire():
+        return _run(session, pipeline, user, request)
+
+
+def _run(
     session: Session, pipeline: PipelineService, user: User, request: SearchRequest,
 ) -> SearchResponse:
     repository = SearchRepository(session)
