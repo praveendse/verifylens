@@ -57,6 +57,7 @@ export const authApi = {
     }),
 };
 
+// define the POST request
 export const searchApi = {
   search: (topic: string, mode: SearchMode) =>
     request<SearchResponse>('/search', { method: 'POST', body: { topic, mode } }),
