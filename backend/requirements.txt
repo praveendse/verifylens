@@ -24,3 +24,5 @@ python-multipart
 
 # Password hashing (security/passwords.py) — was missing from this list
 pwdlib[argon2]
+# Load testing (loadtest/)
+locust==2.48.0

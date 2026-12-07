@@ -42,6 +42,14 @@ class Settings(BaseSettings):
     login_attempts_per_ip_per_minute: int = Field(default=10, ge=1)
     login_attempts_per_username_per_minute: int = Field(default=5, ge=1)
     searches_per_user_per_minute: int = Field(default=5, ge=1)
+    # All users together: protects the shared Gemini quota and budget.
+    searches_global_per_minute: int = Field(default=30, ge=1)
+
+    # Searches that run Chromium + Gemini at the same time (each Chromium needs
+    # memory; the container has 2 GB). Others wait up to the given seconds,
+    # then get 503.
+    max_concurrent_searches: int = Field(default=3, ge=1, le=20)
+    search_slot_wait_seconds: float = Field(default=30, ge=0, le=120)
 
     # Refresh tokens (docs/specs/auth.md, AUTH-12..18). A sign-in lasts while
     # the user is active within REFRESH_TOKEN_IDLE_HOURS, up to
