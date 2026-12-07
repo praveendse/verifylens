@@ -42,6 +42,7 @@ class SearchRecord(SQLModel, table=True):
     verification_mode: str | None = None   # "standard" or "thorough"
     label_check: str | None = None         # "agrees", "unclear" or "no_labels"
     needs_review: bool | None = None       # the visual verdict and the labels disagree
+    verdict_cached: bool | None = None     # Gemini verdict reused from the cache (no Gemini cost)
 
 class User(SQLModel, table=True):
     """Account with an admin or user role; stores no plaintext passwords."""
@@ -116,3 +117,28 @@ class VerdictCache(SQLModel, table=True):
         default_factory=lambda: datetime.now(timezone.utc),
         index=True,
     )
+
+
+class GeminiCall(SQLModel, table=True):
+    """One request to the Gemini API, for the admin cost card.
+
+    Every HTTP attempt is a row, retries included, because each one counts
+    against the quota. Token counts come from the response's usage metadata;
+    a failed request has none (0).
+    """
+    id: int | None = Field(default=None, primary_key=True)
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc),
+        index=True,
+    )
+    model: str
+    purpose: str                 # "verify" or "describe"
+    ok: bool                     # False: the request itself failed (timeout, HTTP error)
+    input_tokens: int = 0        # prompt, image included
+    output_tokens: int = 0       # the answer
+    thinking_tokens: int = 0     # billed as output
+    # NULL on rows saved before these existed.
+    mode: str | None = None              # "standard" or "thorough" (Super mode)
+    accepted: bool | None = None         # False: answer failed our checks (billed, then retried)
+    search_id: int | None = Field(default=None, index=True)  # None outside a search (scripts)
+    cost_usd: float | None = None        # estimate at the price of the day; None = model not priced

@@ -138,7 +138,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     if (!token) {
       tokenStore.set(null);
       authEvents.onSessionExpired?.();
-      throw new ApiError('Session expired. Please sign in again.', 401);
+      throw new ApiError('Session expired. Please sign in again.', 401); // On a 401, refreshes the token once and retries the request.
     }
     tokenStore.set(token);
     return rawRequest<T>(path, opts, token);

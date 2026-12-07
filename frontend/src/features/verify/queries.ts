@@ -24,8 +24,13 @@ export function useSearch() {
   const setLast = (value: SearchResponse | null) =>
     queryClient.setQueryData(queryKeys.verify.lastResult(), value);
   const mutation = useMutation({
-    mutationFn: ({ topic, mode }: { topic: string; mode: SearchMode }) => searchApi.search(topic, mode),
+    // 1. Clear previous result
     onMutate: () => setLast(null),
+
+    // 2. Execute API request
+    mutationFn: ({ topic, mode }: { topic: string; mode: SearchMode }) => searchApi.search(topic, mode),
+
+    // 3. on Success: Cache new result
     onSuccess: data => setLast(data),
     // Success or failure, a record was saved: refresh history and stats.
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.history.all }),

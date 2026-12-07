@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { UserCreate } from '@/api/types';
-import { adminUser, normalUser, overview } from '@/test/fixtures';
+import { adminUser, normalUser } from '@/test/fixtures';
 import { renderApp } from '@/test/renderApp';
 import { API, server, signInAs } from '@/test/server';
 
@@ -16,14 +16,32 @@ describe('admin', () => {
     expect(within(attention).getByText('Taylor Editor')).toBeInTheDocument();
   });
 
-  it('compares with a zero previous period without a percentage', async () => {
-    server.use(
-      http.get(`${API}/admin/overview`, () =>
-        HttpResponse.json({ ...overview, previous_period: { ...overview.previous_period, total: 0 } }),
-      ),
-    );
+  it('shows the estimated Gemini cost, month projection and cache savings', async () => {
+    const { user } = renderApp('/admin');
+    const card = await screen.findByRole('region', { name: /gemini cost/i });
+    expect(within(card).getByText(/10 searches · \$0\.0031 each on average/)).toBeInTheDocument();
+    expect(
+      within(card).getByRole('img', {
+        name: 'Estimated Gemini cost $0.031: standard $0.012, super mode $0.018, wasted $0.0012.',
+      }),
+    ).toBeInTheDocument();
+    // Projection, cache savings and the price note sit behind the i button.
+    expect(within(card).queryByText('$12.40')).not.toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'About this cost estimate' }));
+    const info = within(card).getByRole('dialog', { name: 'About this estimate' });
+    expect(within(info).getByText('$12.40')).toBeInTheDocument(); // projected month
+    expect(within(info).getByText(/\(\$3\.10 so far\)/)).toBeInTheDocument();
+    expect(within(info).getByText(/\(4 searches\)/)).toBeInTheDocument(); // cache savings
+    await user.keyboard('{Escape}');
+    expect(within(card).queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('labels the at-a-glance buttons with the stat they go to', async () => {
     renderApp('/admin');
-    expect(await screen.findByText('vs 0 in the previous 7 days')).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Team' });
+    // First stat: nothing before it, the next one is named.
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next: Success rate' })).toBeEnabled();
   });
 
   it('creates an account and refreshes the team list', async () => {

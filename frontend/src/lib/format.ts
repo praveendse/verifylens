@@ -41,3 +41,17 @@ export function errorText(err: unknown, fallback = 'An unexpected error occurred
 }
 
 export const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+const usd = (options: Intl.NumberFormatOptions) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', ...options });
+const cents = usd({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const small = usd({ maximumSignificantDigits: 2 });
+const large = usd({ notation: 'compact', maximumFractionDigits: 1 });
+
+/** Gemini costs are often fractions of a cent: $0.0042, $3.10, $1.2K. */
+export function formatUsd(n: number): string {
+  if (n === 0) return cents.format(0);
+  if (n < 1) return small.format(n);
+  if (n < 1000) return cents.format(n);
+  return large.format(n);
+}

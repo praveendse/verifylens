@@ -6,9 +6,10 @@ alice, bob). Records are inserted with explicit created_at values so the
 """
 from datetime import datetime, timedelta, timezone
 
+import pytest
 from sqlmodel import Session
 
-from app.infra.db.models import SearchRecord, User
+from app.infra.db.models import GeminiCall, SearchRecord, User
 from test_history_paging import api, login, user_id  # noqa: F401  (api is a fixture)
 
 URL = "/api/v1/admin/overview"
@@ -42,6 +43,9 @@ def test_empty_database_is_all_zeros(api):
     assert len(data["daily"]) == 30 and all(d["match"] == d["error"] == 0 for d in data["daily"])
     assert data["top_users"] == [] and data["recent_errors"] == [] and data["error_causes"] == []
     assert data["idle_users"]["count"] == 3
+    cost = data["gemini_cost"]
+    assert cost["total_usd"] == cost["month_projected_usd"] == 0 and cost["requests"] == 0
+    assert cost["avg_per_search_usd"] is None and cost["tracked_since"] is None
 
 
 def test_user_counts_include_inactive(api):
@@ -117,3 +121,66 @@ def test_old_and_new_error_codes_share_one_cause(api):
     add(engine, alice, 1, status="ERROR", matches=None, error="no_image", query="benz")
     causes = overview(client)["error_causes"]
     assert [(c["label"], c["count"]) for c in causes] == [("Article has no image", 2)]
+
+
+def add_call(engine, days_ago=0, cost=0.0, mode="standard", ok=True, accepted=True, search=None,
+             created=None):
+    created = created or datetime.now(timezone.utc) - timedelta(days=days_ago)
+    with Session(engine) as session:
+        session.add(GeminiCall(model="gemini-3.5-flash-lite", purpose="verify", mode=mode, ok=ok,
+                               accepted=accepted, cost_usd=cost, search_id=search, created_at=created))
+        session.commit()
+
+
+def test_gemini_cost_parts_average_and_cache_savings(api):
+    client, engine = api
+    add_call(engine, 40, cost=9.0, search=1)                     # outside the 30 days, but the first row
+    add_call(engine, 5, cost=0.002, search=2)                    # standard search
+    add_call(engine, 4, cost=0.001, accepted=False, search=3)    # rejected answer, then...
+    add_call(engine, 4, cost=0.002, search=3)                    # ...accepted
+    add_call(engine, 2, cost=0.003, mode="thorough", search=4)   # Super: describe + verify
+    add_call(engine, 2, cost=0.003, mode="thorough", search=4)
+    add_call(engine, 1, cost=0.0, ok=False, accepted=False)      # failed request
+    add_call(engine, 1, cost=None, search=5)                     # model without a price
+    alice = user_id(engine, "alice")
+    with Session(engine) as session:
+        for mode in ("standard", "standard", "thorough"):
+            session.add(SearchRecord(query="Cached", status="SUCCESS", matches=True, user_id=alice,
+                                     verification_mode=mode, verdict_cached=True))
+        session.commit()
+
+    cost = overview(client)["gemini_cost"]
+    assert cost["standard_usd"] == pytest.approx(0.004)
+    assert cost["super_usd"] == pytest.approx(0.006)
+    assert cost["wasted_usd"] == pytest.approx(0.001)
+    assert cost["total_usd"] == pytest.approx(0.011)
+    assert (cost["requests"], cost["failed"], cost["unpriced"]) == (7, 1, 1)
+    # Searches 2, 3, 4 and 5 called Gemini: $0.011 / 4.
+    assert cost["searches"] == 4 and cost["avg_per_search_usd"] == pytest.approx(0.011 / 4)
+    # Standard: $0.005 over searches 2, 3, 5; Super: $0.006 for search 4.
+    assert cost["cache_hits"] == 3
+    assert cost["cache_saved_usd"] == pytest.approx(2 * 0.005 / 3 + 0.006)
+    assert cost["tracked_since"] is None  # recording covers the whole window
+
+
+def test_month_projection_uses_daily_rate():
+    from app.services.admin_service import _month_projection
+
+    class Repo:
+        def sum_gemini_cost(self, since):
+            return 3.0
+
+    now = datetime(2026, 11, 11, tzinfo=timezone.utc)                  # 10 days into November
+    assert _month_projection(Repo(), now, None) == (3.0, pytest.approx(9.0))  # $0.30/day x 30
+    # Recording started on the 6th: 5 days of data.
+    started = datetime(2026, 11, 6, tzinfo=timezone.utc)
+    assert _month_projection(Repo(), now, started)[1] == pytest.approx(18.0)
+    # Less than a day of data counts as one day.
+    assert _month_projection(Repo(), now, now)[1] == pytest.approx(90.0)
+
+
+def test_gemini_cost_tracked_since_when_recording_started_recently(api):
+    client, engine = api
+    add_call(engine, 3, cost=0.01)
+    since = overview(client)["gemini_cost"]["tracked_since"]
+    assert since is not None and since.endswith("+00:00")

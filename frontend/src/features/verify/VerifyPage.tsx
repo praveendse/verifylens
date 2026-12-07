@@ -1,7 +1,8 @@
-import { ArrowRight, FileSearch2, Info, Search, Sparkles, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { ArrowRight, FileSearch2, Search, Sparkles } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { SearchMode } from '@/api/types';
 import { ErrorAlert } from '@/components/Feedback';
+import { InfoPopover } from '@/components/InfoPopover';
 import { PageHeading } from '@/components/PageHeading';
 import { errorText } from '@/lib/format';
 import { useLastResult, useSearch } from './queries';
@@ -28,28 +29,9 @@ const MODE_INFO = [
   },
 ];
 
-function ModeInfo({ id, onClose }: { id: string; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.parentElement?.contains(e.target as Node)) onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onDown);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onDown);
-    };
-  }, [onClose]);
+function ModeInfo() {
   return (
-    <div ref={ref} id={id} className="mode-info" role="dialog" aria-label="Verification modes">
-      <div className="mode-info-head">
-        <strong>Verification modes</strong>
-        <button type="button" className="mode-info-close" aria-label="Close" onClick={onClose}>
-          <X size={15} />
-        </button>
-      </div>
+    <InfoPopover label="About verification modes" title="Verification modes">
       {MODE_INFO.map(m => (
         <section key={m.name} className="mode-info-item">
           <div className="mode-info-title">
@@ -67,7 +49,7 @@ function ModeInfo({ id, onClose }: { id: string; onClose: () => void }) {
         In Super mode, if the label check disagrees with Gemini&rsquo;s verdict, the result is marked{' '}
         <strong>Needs review</strong>. The verdict itself always comes from Gemini.
       </p>
-    </div>
+    </InfoPopover>
   );
 }
 
@@ -80,8 +62,6 @@ function ModeSwitch({
   setMode: (m: SearchMode) => void;
   disabled: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const infoId = useId();
   const superOn = mode === 'thorough';
   return (
     <div className="mode-row">
@@ -98,19 +78,7 @@ function ModeSwitch({
         </span>
         <span className="mode-toggle-label">Super mode</span>
       </button>
-      <div className="mode-info-anchor">
-        <button
-          type="button"
-          className="mode-info-button"
-          aria-label="About verification modes"
-          aria-expanded={open}
-          aria-controls={open ? infoId : undefined}
-          onClick={() => setOpen(v => !v)}
-        >
-          <Info size={16} />
-        </button>
-        {open && <ModeInfo id={infoId} onClose={() => setOpen(false)} />}
-      </div>
+      <ModeInfo />
     </div>
   );
 }

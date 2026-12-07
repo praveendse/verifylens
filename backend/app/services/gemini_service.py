@@ -13,6 +13,7 @@ from google.genai import errors as genai_errors
 from google.genai import types
 
 from app.dto.models import ArticleDTO, GeminiConfig, VerificationDTO
+from app.services import gemini_usage
 
 logger = logging.getLogger(__name__)
 
@@ -121,7 +122,7 @@ def _describe(exc: Exception) -> str:
 
 
 def _generate(client, *, model: str, contents, config: types.GenerateContentConfig,
-              timeout_s: float, deadline: float):
+              timeout_s: float, deadline: float, purpose: str, mode: str):
     """One answer from Gemini, retrying only transient failures.
 
     Permanent errors (bad request, invalid key, unknown model) are raised at
@@ -137,6 +138,7 @@ def _generate(client, *, model: str, contents, config: types.GenerateContentConf
         try:
             return client.models.generate_content(model=model, contents=contents, config=per_call)
         except Exception as exc:  # noqa: BLE001 - classified below
+            gemini_usage.record(model=model, purpose=purpose, mode=mode, ok=False)
             if not _is_transient(exc):
                 raise
             if attempt == TRANSPORT_RETRIES:
@@ -232,23 +234,29 @@ def _validate_result(response) -> VerificationDTO:
 
 
 def _ask(client, *, model: str, contents, config: types.GenerateContentConfig,
-         timeout_s: float, validate):
+         timeout_s: float, validate, purpose: str, mode: str):
     """One validated answer: up to MAX_ATTEMPTS tries within one time budget."""
     deadline = time.monotonic() + timeout_s * TOTAL_BUDGET_FACTOR
     last_error: GeminiVerificationError | None = None
     for attempt in range(1, MAX_ATTEMPTS + 1):
         response = _generate(
             client, model=model, contents=contents, config=config,
-            timeout_s=timeout_s, deadline=deadline,
+            timeout_s=timeout_s, deadline=deadline, purpose=purpose, mode=mode,
         )
         try:
-            return validate(response)
+            result = validate(response)
         except GeminiVerificationError as exc:
+            # Billed even though it is not used.
+            gemini_usage.record(model=model, purpose=purpose, mode=mode,
+                                response=response, accepted=False)
             last_error = exc
             logger.warning(
                 "Gemini answer attempt %d/%d rejected: %s",
                 attempt, MAX_ATTEMPTS, exc,
             )
+        else:
+            gemini_usage.record(model=model, purpose=purpose, mode=mode, response=response)
+            return result
 
     raise GeminiVerificationError(
         f"Gemini verification failed after {MAX_ATTEMPTS} attempts: {last_error}"
@@ -279,6 +287,7 @@ def describe_image(image_path: Path, config: GeminiConfig) -> str:
         genai.Client(api_key=config.api_key), model=config.model,
         contents=[DESCRIBE_PROMPT, _image_part(image_path)],
         config=request_config, timeout_s=config.timeout_s, validate=_validate_description,
+        purpose="describe", mode="thorough",
     )
 
 
@@ -396,7 +405,8 @@ def verify_image(
     result = _ask(
         genai.Client(api_key=config.api_key), model=config.model,
         contents=[prompt, image_part], config=request_config,
-        timeout_s=config.timeout_s, validate=_validate_result,
+        timeout_s=config.timeout_s, validate=_validate_result, purpose="verify",
+        mode="thorough" if blind_description else "standard",
     )
     if blind_description:
         result = result.model_copy(update={"description": blind_description})

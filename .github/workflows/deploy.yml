@@ -88,10 +88,44 @@ jobs:
           python deploy/ci/registry.py labels "$IMAGE_REPO@$DIGEST" > labels.json
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
 
+      # Layer cache (DEP-26). A BuildKit builder that can export to the Actions
+      # cache; this job runs only on main, so only main writes the cache.
+      - name: Set up the image builder
+        if: inputs.image_digest == ''
+        uses: docker/setup-buildx-action@v3
+
+      - name: Cache service access for the build
+        id: cache-env
+        if: inputs.image_digest == ''
+        uses: actions/github-script@v8
+        with:
+          script: |
+            // BuildKit's type=gha cache needs these, but Actions gives them only to
+            // actions, not to run steps. The token is masked and goes to the Build
+            // step only (not to $GITHUB_ENV, so later steps never see it).
+            const names = {
+              token: 'ACTIONS_RUNTIME_TOKEN',
+              cache_url: 'ACTIONS_CACHE_URL',
+              results_url: 'ACTIONS_RESULTS_URL',
+              service_v2: 'ACTIONS_CACHE_SERVICE_V2',
+            };
+            for (const [output, name] of Object.entries(names)) {
+              const value = process.env[name] || '';
+              if (output === 'token' && value) core.setSecret(value);
+              core.setOutput(output, value);
+            }
+
       - name: Build (or reuse this week's verified image)
         id: build
         if: inputs.image_digest == ''
         env:
+          ACTIONS_RUNTIME_TOKEN: ${{ steps.cache-env.outputs.token }}
+          ACTIONS_CACHE_URL: ${{ steps.cache-env.outputs.cache_url }}
+          ACTIONS_RESULTS_URL: ${{ steps.cache-env.outputs.results_url }}
+          ACTIONS_CACHE_SERVICE_V2: ${{ steps.cache-env.outputs.service_v2 }}
+          BUILD_CACHE_FROM: type=gha,scope=verifylens-image
+          # ignore-error: a cache service hiccup must not fail the deploy.
+          BUILD_CACHE_TO: type=gha,scope=verifylens-image,mode=max,ignore-error=true
           REPO: ${{ env.IMAGE_REPO }}
           GIT_SHA: ${{ github.sha }}
           RUN_ID: ${{ github.run_id }}

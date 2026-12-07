@@ -20,6 +20,8 @@ from app.api.password_reset_routes import router as password_reset_router
 from app.services.password_reset_service import config_problem, purge_old_tokens
 from app.services.refresh_token_service import purge_old as purge_old_refresh_tokens
 from app.services.verdict_cache import purge_expired as purge_expired_verdicts
+from app.services import gemini_usage
+from app.services.gemini_pricing import PRICES
 
 
 settings = Settings()
@@ -33,10 +35,16 @@ async def lifespan(_app: FastAPI):
     purge_old_tokens(engine)  # PWR-16: drop reset tokens used/expired > 7 days ago
     purge_old_refresh_tokens(engine)  # AUTH-18
     purge_expired_verdicts(engine)  # verdict cache: drop entries older than 7 days
+    gemini_usage.purge_old(engine)  # Gemini usage rows: keep 90 days
+    gemini_usage.configure(engine)  # record every Gemini request from now on
+    if settings.gemini_model not in PRICES:
+        logger.warning("No price for Gemini model %s: the admin cost card leaves it out "
+                       "(add it in gemini_pricing.py)", settings.gemini_model)
     problem = config_problem(Settings())
     if problem:
         logger.warning(problem)  # PWR-15: feature stays off until fixed
     yield
+    gemini_usage.configure(None)
 
 
 app = FastAPI(

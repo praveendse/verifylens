@@ -139,3 +139,42 @@ def test_window_expires(monkeypatch):
     assert limiter.hit("k") == pytest.approx(1)
     now[0] += 1  # first hit is now 60s old
     assert limiter.hit("k") is None
+
+
+def test_global_search_limit_applies_across_users(api, monkeypatch):
+    client, engine, pipeline = api
+    monkeypatch.setattr(rate_limit.global_search_limiter, "limit", 3)
+    alice, bob = token(client, "alice"), token(client, "bob")
+
+    for i, headers in enumerate((alice, bob, alice)):
+        assert client.post("/api/v1/search", json={"topic": f"T{i}"}, headers=headers).status_code == 200
+
+    blocked = client.post("/api/v1/search", json={"topic": "fourth"}, headers=bob)
+    assert blocked.status_code == 429
+    assert "Retry-After" in blocked.headers
+    assert pipeline.runs == 3
+    with Session(engine) as s:
+        assert len(s.exec(select(SearchRecord)).all()) == 3
+
+
+def test_busy_search_is_503_and_saves_nothing(api):
+    from app.api.dependencies import get_verification_slots
+    from app.services.concurrency import VerificationSlots
+
+    client, engine, pipeline = api
+    slots = VerificationSlots(limit=1, wait_seconds=0)
+    app.dependency_overrides[get_verification_slots] = lambda: slots
+    try:
+        alice = token(client, "alice")
+        with slots.acquire():  # another search holds the only slot
+            busy = client.post("/api/v1/search", json={"topic": "x"}, headers=alice)
+        assert busy.status_code == 503
+        assert busy.headers["Retry-After"] == "1"
+        assert pipeline.runs == 0
+        with Session(engine) as s:
+            assert s.exec(select(SearchRecord)).all() == []
+
+        # The slot is free again: the next search runs.
+        assert client.post("/api/v1/search", json={"topic": "x"}, headers=alice).status_code == 200
+    finally:
+        app.dependency_overrides.pop(get_verification_slots, None)
