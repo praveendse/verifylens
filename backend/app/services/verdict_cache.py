@@ -3,8 +3,9 @@
 The key is a sha256 of everything the verdict depends on:
   - the downloaded image bytes and the scraped article,
   - the mode, the Gemini model and thinking level,
-  - the source of gemini_service.py, so any prompt or validation change
-    starts a fresh cache without anyone having to remember a version number.
+  - the source of gemini_service.py and app/prompts (code and prompt files),
+    so any prompt or validation change starts a fresh cache without anyone
+    having to remember a version number.
 A change to any input gives a new key, so an entry is never stale; it only
 expires. Expired rows are ignored on read and deleted at startup.
 
@@ -23,6 +24,7 @@ from sqlmodel import Session
 
 from app.dto.models import ArticleDTO, GeminiConfig, VerificationDTO, VerificationMode
 from app.infra.db.models import VerdictCache as VerdictRow
+from app import prompts
 from app.services import gemini_service
 
 logger = logging.getLogger(__name__)
@@ -35,16 +37,21 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _source_hash() -> str | None:
+def _source_hash(prompt_dir: Path = prompts.PROMPT_DIR) -> str | None:
+    """Hash of the code and the prompt files a verdict depends on."""
     try:
-        return hashlib.sha256(inspect.getsource(gemini_service).encode()).hexdigest()
-    except (OSError, TypeError):  # no .py source (e.g. bytecode-only install)
+        digest = hashlib.sha256()
+        for module in (gemini_service, prompts):
+            digest.update(inspect.getsource(module).encode())
+        digest.update(prompts.fingerprint(prompt_dir).encode())
+        return digest.hexdigest()
+    except (OSError, TypeError):  # no .py source (e.g. bytecode-only install) or a missing file
         return None
 
 
 _GEMINI_CODE = _source_hash()
 if _GEMINI_CODE is None:
-    logger.warning("gemini_service source not readable: verdict cache disabled")
+    logger.warning("gemini_service or prompt sources not readable: verdict cache disabled")
 
 
 def cache_key(
