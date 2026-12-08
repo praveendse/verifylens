@@ -58,7 +58,7 @@ describe('system status', () => {
     expect(describeStatus(undefined, null, true).tone).toBe('idle');
     expect(describeStatus(undefined, new ApiError('down', 0), false)).toMatchObject({
       tone: 'down',
-      label: "Can't reach the server",
+      label: 'Inactive',
     });
     const degraded = describeStatus(
       {
@@ -72,6 +72,19 @@ describe('system status', () => {
       null,
       false,
     );
-    expect(degraded).toMatchObject({ tone: 'down', label: "Gemini isn't working" });
+    expect(degraded).toMatchObject({ tone: 'down', label: 'Inactive', note: "Gemini isn't working." });
+  });
+
+  it('says Active only when every part is working', () => {
+    const ok = describeStatus(
+      {
+        status: 'ok',
+        checked_at: '',
+        components: [{ name: 'db', label: 'Database', status: 'ok', latency_ms: 2 }],
+      },
+      null,
+      false,
+    );
+    expect(ok).toMatchObject({ tone: 'ok', label: 'Active', note: 'Everything is working.' });
   });
 });

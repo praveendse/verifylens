@@ -48,7 +48,7 @@ export function SystemStatus({ detailed = false }: { detailed?: boolean }) {
   if (!detailed) {
     return (
       <div className="sys-status">
-        <span className={`sys-status-trigger is-static tone-${view.tone}`}>
+        <span className={`sys-status-trigger is-static tone-${view.tone}`} title={view.note}>
           <span className="sys-led" aria-hidden="true" />
           <span className="sys-status-label" role="status" aria-live="polite">
             {view.label}
