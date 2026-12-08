@@ -141,7 +141,7 @@ Pipeline per mode:
 
 ![Standard mode: the image and the scraped details (title, first paragraph, infobox fields) go into one Gemini call, which describes the image and decides whether it shows the subject. Outputs: description, reason, PASS/FAIL.](docs/images/mode-standard.png)
 
-![Super mode: Gemini call 1 sees only the image and writes the blind description. Gemini call 2 sees the image, the scraped details and the blind description, and returns the reason and PASS/FAIL. Separately, plain code checks whether the image labels (caption, alt text, file name) contain a title word; if that disagrees with the verdict, the result is marked Needs review. The labels never reach Gemini.](docs/images/mode-super.png)
+![Super mode: Gemini call 1 sees only the image and writes the blind description. Gemini call 2 sees the image, the scraped details and the blind description, and returns the reason and PASS/FAIL. Separately, plain code checks whether the image labels (caption, alt text, file name) contain a title word; if that disagrees with the verdict, or there are no labels, the result is marked Needs review. The labels never reach Gemini.](docs/images/mode-super.png)
 
 | | Standard (default) | Super mode (API: `thorough`) |
 |---|---|---|
@@ -154,7 +154,7 @@ Pipeline per mode:
 - **Choosing a mode:** the **Super mode** switch on the Verify page (off = Standard), with an info panel explaining both modes. The API takes `"mode": "standard" | "thorough"` in `POST /search` (unknown mode → 422, nothing saved).
 - **Standard mode is unchanged:** same single call, same report and behaviour as before these features. Every new feature is in Super mode.
 - **Label check** (Super mode only; plain code, no AI): do the chosen image's caption, alt text or file name contain a significant word of the article title? Result: `agrees`, `unclear` or `no_labels`. "Unclear" is not a contradiction: BMW's caption, "Corporate logotype since 2021", never names BMW.
-- **The verdict always comes from Gemini.** The labels never change PASS/FAIL. **Needs review** is flagged only when the two disagree: FAIL while the labels name the subject, or PASS while they don't.
+- **The verdict always comes from Gemini.** The labels never change PASS/FAIL. **Needs review** is flagged when the two disagree (FAIL while the labels name the subject, or PASS while they don't) or when the image has no labels, so a person checks instead.
 - **Why:** in Standard mode Gemini describes and judges in one call, so it partly checks itself. Super mode adds two kinds of evidence the verdict call can't influence: the blind description and the label check.
 - **Stored per search:** `verification_mode` always; `label_check` and `needs_review` in Super mode (empty in Standard).
 - **Measured live** (2026-11-24, `gemini-3.5-flash-lite:low`, same 52 labelled cases and images for both modes, one run each; PASS = positive):

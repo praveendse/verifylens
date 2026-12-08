@@ -22,6 +22,9 @@ LABELS = (("caption", "Caption"), ("alt", "Alt text"), ("file", "File name"))
 REVIEW_REASONS = {
     (False, "agrees"): "Wikipedia's labels name the subject, but the image was judged not to show it.",
     (True, "unclear"): "The image was judged a match, but none of Wikipedia's labels name the subject.",
+    # No labels: the second check could not run, so a person checks instead.
+    (True, "no_labels"): "Wikipedia has no labels for this image, so only Gemini's verdict could be checked.",
+    (False, "no_labels"): "Wikipedia has no labels for this image, so only Gemini's verdict could be checked.",
 }
 
 
@@ -52,7 +55,9 @@ def check_labels(title: str, labels: dict[str, str | None]) -> LabelCheckResult:
 
 
 def needs_review(matches: bool, label_status: str) -> str | None:
-    """Why a person should check this result, or None when the checks don't disagree.
+    """Why a person should check this result, or None when both checks ran and agree.
+
+    Flagged when the checks disagree, or when there were no labels to check.
 
     The verdict itself is never changed: it always comes from the visual check.
     """

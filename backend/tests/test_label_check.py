@@ -41,10 +41,10 @@ def test_title_words_drop_the_disambiguation_part():
 @pytest.mark.parametrize("matches, status, flagged", [
     (True, "agrees", False),
     (False, "unclear", False),
-    (True, "no_labels", False),
-    (False, "no_labels", False),
+    (True, "no_labels", True),    # no second check possible: a person checks
+    (False, "no_labels", True),
     (False, "agrees", True),   # labels name the subject, image judged not to show it
     (True, "unclear", True),   # judged a match, labels don't name the subject
 ])
-def test_needs_review_only_when_the_checks_disagree(matches, status, flagged):
+def test_needs_review_when_the_checks_disagree_or_there_are_no_labels(matches, status, flagged):
     assert (needs_review(matches, status) is not None) is flagged
