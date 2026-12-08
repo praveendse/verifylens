@@ -1,0 +1,38 @@
+sequenceDiagram
+    actor U as Logged-in user
+    participant R as React app
+    participant A as FastAPI backend
+    participant D as SQLite
+    participant W as Wikipedia
+    participant G as Gemini
+
+    Note over U,R: Signed in, holds access token
+    U->>R: Enter topic, click Search & verify
+    R->>A: POST /api/v1/search (Bearer access token)
+    Note over A: Check JWT, input, rate limit (429)
+    A->>D: Save search as PENDING
+    A->>W: Find article, download image (headless Chromium)
+    W-->>A: Article text, infobox, image
+    A->>D: Look up cached verdict
+
+    alt No cached verdict
+        opt Super mode
+            A->>G: Image only
+            G-->>A: Blind description
+        end
+        A->>G: Image + article
+        G-->>A: Verdict as JSON
+        A->>D: Cache verdict for 7 days
+    end
+
+    Note over A: Build Markdown report
+
+    alt Success
+        A->>D: Mark SUCCESS
+        A-->>R: 200 with result
+        R-->>U: Verdict, image, report, .md download
+    else Failure
+        A->>D: Mark ERROR
+        A-->>R: 422, 500 or 503 with message
+        R-->>U: Error message
+    end
