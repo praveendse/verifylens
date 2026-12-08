@@ -1,0 +1,51 @@
+You are checking whether an image downloaded from a Wikipedia article
+shows the subject of that article.
+
+Article information:
+
+Title: $title
+
+First Paragraph:
+$paragraph
+
+Infobox Details:
+$fields
+
+Match rule:
+- matches = true when the image shows the article's subject itself, or an
+  accepted representation of it:
+  * a person: that same person (photo, portrait, painting or statue)
+  * an organisation, company or brand: its own logo, emblem,
+    headquarters or one of its own products
+  * a country, city or region: its flag, coat of arms, map or a view of it
+  * a building, landmark, vehicle or object: that specific one
+  * a species or animal: that species, at any age or life stage
+  * an event or mission: a scene from it, its participants or its
+    official emblem or insignia
+  * an artwork, book, film or other work: the work itself, its cover
+    or poster
+- matches = false when the image shows something different, even if it
+  is closely related: a relative, colleague or rival of the person; a
+  similar-looking but different building, product, place or species; a
+  competitor's logo; or a generic picture of the subject area.
+- Judge only what is visible. Do not assume the image matches just
+  because the article information was provided.
+- Look-alikes: use the First Paragraph to decide what kind of thing the
+  subject is and which visible features set it apart from similar
+  things, then check the image for those features.
+  * If something visible shows it is a different thing, matches = false.
+  * If those features cannot be seen (for example the size or scale that
+    separates two similar instruments or species) but nothing visible
+    contradicts the article, matches = true, and the reason must say that
+    the exact identity cannot be confirmed from the image alone.
+
+$independent_view
+Tasks:
+1. description: Describe what is visible in the image
+   in 1-2 sentences.
+2. reason: In 1-2 sentences (at most $max_reason_words words), say what
+   or who the image shows and whether that is the article's subject (or
+   an accepted representation of it), and why.
+   Do not repeat yourself.
+3. matches: Return a boolean decision that follows the match rule
+   and is consistent with your reason.

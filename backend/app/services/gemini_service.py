@@ -12,6 +12,7 @@ from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
 
+from app import prompts
 from app.dto.models import ArticleDTO, GeminiConfig, VerificationDTO
 from app.services import gemini_usage
 
@@ -79,14 +80,6 @@ DESCRIPTION_SCHEMA = {
     "properties": {"description": {"type": "STRING", "maxLength": MAX_DESCRIPTION_CHARS}},
     "required": ["description"],
 }
-
-DESCRIBE_PROMPT = """
-Describe what this image shows in 1-2 sentences: its main subject and any
-text visible in it. If you recognise a specific person, place, organisation,
-object or species, name it; otherwise say what kind of thing it is.
-Describe only what is visible. Do not repeat yourself.
-"""
-
 
 def thinking_config(model: str, level: str = DEFAULT_THINKING_LEVEL) -> types.ThinkingConfig:
     """Thinking settings for the model generation.
@@ -285,21 +278,9 @@ def describe_image(image_path: Path, config: GeminiConfig) -> str:
     )
     return _ask(
         genai.Client(api_key=config.api_key), model=config.model,
-        contents=[DESCRIBE_PROMPT, _image_part(image_path)],
+        contents=[prompts.describe_prompt(), _image_part(image_path)],
         config=request_config, timeout_s=config.timeout_s, validate=_validate_description,
         purpose="describe", mode="thorough",
-    )
-
-
-def _independent_view(blind_description: str | None) -> str:
-    """Prompt section for thorough mode; empty in standard mode."""
-    if not blind_description:
-        return ""
-    return (
-        "Independent description:\n"
-        "    A separate request described this image WITHOUT seeing the article:\n"
-        f'    "{blind_description}"\n'
-        "    Use it as a second view of the image, but decide from the image itself.\n"
     )
 
 
@@ -325,74 +306,13 @@ def verify_image(
 
     image_part = _image_part(image_path)
 
-    fields = article.fields
-
-    # Convert dynamic infobox fields into readable text
-    fields_text = "\n".join(
-        f"- {key}: {' '.join(value.split())}"
-        for key, value in fields.items()
+    # The prompt text lives in app/prompts/ (verify.txt). "Match" means the
+    # image shows the article's SUBJECT, not merely something related to it:
+    # the old "is it relevant?" wording passed e.g. Pierre Curie's portrait
+    # for the Marie Curie article.
+    prompt = prompts.verify_prompt(
+        article, max_reason_words=MAX_REASON_WORDS, blind_description=blind_description,
     )
-
-    if not fields_text:
-        fields_text = "No infobox details available."
-
-    # "Match" means the image shows the article's SUBJECT (or an accepted
-    # representation of it), not merely something related to it. Evaluation
-    # showed the old "is it relevant?" wording passed e.g. Pierre Curie's
-    # portrait for the Marie Curie article.
-    prompt = f"""
-    You are checking whether an image downloaded from a Wikipedia article
-    shows the subject of that article.
-
-    Article information:
-
-    Title: {article.title}
-
-    First Paragraph:
-    {article.paragraph}
-
-    Infobox Details:
-    {fields_text}
-
-    Match rule:
-    - matches = true when the image shows the article's subject itself, or an
-      accepted representation of it:
-      * a person: that same person (photo, portrait, painting or statue)
-      * an organisation, company or brand: its own logo, emblem,
-        headquarters or one of its own products
-      * a country, city or region: its flag, coat of arms, map or a view of it
-      * a building, landmark, vehicle or object: that specific one
-      * a species or animal: that species, at any age or life stage
-      * an event or mission: a scene from it, its participants or its
-        official emblem or insignia
-      * an artwork, book, film or other work: the work itself, its cover
-        or poster
-    - matches = false when the image shows something different, even if it
-      is closely related: a relative, colleague or rival of the person; a
-      similar-looking but different building, product, place or species; a
-      competitor's logo; or a generic picture of the subject area.
-    - Judge only what is visible. Do not assume the image matches just
-      because the article information was provided.
-    - Look-alikes: use the First Paragraph to decide what kind of thing the
-      subject is and which visible features set it apart from similar
-      things, then check the image for those features.
-      * If something visible shows it is a different thing, matches = false.
-      * If those features cannot be seen (for example the size or scale that
-        separates two similar instruments or species) but nothing visible
-        contradicts the article, matches = true, and the reason must say that
-        the exact identity cannot be confirmed from the image alone.
-
-    {_independent_view(blind_description)}
-    Tasks:
-    1. description: Describe what is visible in the image
-       in 1-2 sentences.
-    2. reason: In 1-2 sentences (at most {MAX_REASON_WORDS} words), say what
-       or who the image shows and whether that is the article's subject (or
-       an accepted representation of it), and why.
-       Do not repeat yourself.
-    3. matches: Return a boolean decision that follows the match rule
-       and is consistent with your reason.
-    """
 
     request_config = types.GenerateContentConfig(
         response_mime_type="application/json",

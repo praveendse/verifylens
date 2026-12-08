@@ -1,0 +1,4 @@
+Independent description:
+    A separate request described this image WITHOUT seeing the article:
+    "$blind_description"
+    Use it as a second view of the image, but decide from the image itself.
