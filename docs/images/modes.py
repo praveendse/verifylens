@@ -84,7 +84,7 @@ def super_mode() -> str:
 
     c.box(980, 205, 200, 60, ["Reason", "why it does or doesn't match"], **OUTPUT)
     c.box(980, 290, 200, 60, ["PASS / FAIL", "the verdict (never changed)"], **OUTPUT)
-    c.box(980, 395, 200, 80, ["Needs review", "only if the label check", "and the verdict disagree"], **OUTPUT)
+    c.box(980, 395, 200, 80, ["Needs review", "if the checks disagree", "or there are no labels"], **OUTPUT)
 
     c.arrow([(240, 100), (326, 100)])                                   # image -> call 1
     c.arrow([(285, 100), (285, 255), (646, 255)], "image", (300, 249), anchor="start")  # image -> call 2
